@@ -615,6 +615,52 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 8. Layer Selector
+    
+    const hexLayer = L.layerGroup().addTo(map);
+
+    async function renderHexMesh() {
+        hexLayer.clearLayers();
+        if (currentLayerField !== 'h3_mesh') return;
+
+        try {
+            const res = await fetch(`/api/spatial/h3-grid?city_id=${activeCityKey}`);
+            if (res.ok) {
+                const data = await res.json();
+                data.hexagons.forEach(h => {
+                    const color = getViridisColor(h.vitality_index, 0.2, 1.8);
+                    const hexPoly = L.polygon(h.polygon, {
+                        color: h.sqgi_deficit ? '#f43f5e' : '#334155',
+                        weight: h.sqgi_deficit ? 1.5 : 0.8,
+                        fillColor: color,
+                        fillOpacity: h.sqgi_deficit ? 0.65 : 0.45
+                    });
+
+                    hexPoly.on('mouseover', () => {
+                        document.getElementById('hud-id').textContent = h.hex_id;
+                        document.getElementById('hud-store').textContent = `Index: ${h.vitality_index}`;
+                        document.getElementById('hud-int').textContent = `H3 Tessellation`;
+                        document.getElementById('hud-tra').textContent = `Res 8 (250m)`;
+                        document.getElementById('hud-beta').textContent = `Hex Core`;
+                        document.getElementById('hud-green').textContent = `${(h.green_coverage * 100).toFixed(1)}%`;
+
+                        const hudType = document.getElementById('hud-type');
+                        if (h.sqgi_deficit) {
+                            hudType.textContent = "H3 Deficit Hexagon";
+                            hudType.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40";
+                        } else {
+                            hudType.textContent = "H3 Standard Mesh";
+                            hudType.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40";
+                        }
+                    });
+
+                    hexLayer.addLayer(hexPoly);
+                });
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
     document.getElementById('layer-selector').addEventListener('change', (e) => {
         currentLayerField = e.target.value;
         const legendTitle = document.getElementById('legend-title');
@@ -624,6 +670,8 @@ document.addEventListener('DOMContentLoaded', () => {
         else if (currentLayerField === 'lisa') legendTitle.textContent = "Bivariate LISA Clustering";
         else if (currentLayerField === 'deficit') legendTitle.textContent = "Spatial Justice Deficit";
         renderMapNodes();
+        if (currentLayerField === 'h3_mesh') { markersLayer.clearLayers(); renderHexMesh(); }
+        else { hexLayer.clearLayers(); }
     });
 
     // 9. Hyperparameter Sliders
