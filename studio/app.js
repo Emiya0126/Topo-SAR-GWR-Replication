@@ -49,7 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
             nodes_generator: (N) => generateSyntheticNodes(29.5630, 106.5516, N, 0.04, 0.04, 0.405, 0.090)
         },
         guangzhou: {
-            name: "Guangzhou (Lingnan Arcade Historic Grid)",
+            name: "Guangzhou (Lingnan Arcade Historic Fabric)",
             center: [23.1291, 113.2644],
             zoom: 13,
             n_nodes: 1100,
@@ -104,7 +104,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return nodes;
     }
 
-    // 2. Initialize Leaflet Map
+    // 2. Initialize Leaflet Map with Watermark-Free Tiles
     let activeCityKey = "shanghai";
     let activeCity = CITIES[activeCityKey];
     let currentNodes = activeCity.nodes_generator(activeCity.n_nodes);
@@ -118,11 +118,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
     L.control.zoom({ position: 'topright' }).addTo(map);
 
-    // CartoDB Dark Tiles
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        maxZoom: 19,
-        subdomains: 'abcd',
-    }).addTo(map);
+    // Basemaps dictionary
+    const BASEMAP_TILES = {
+        esri_dark: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 16
+        }),
+        carto_fastly: L.tileLayer('https://cartodb-basemaps-{s}.global.ssl.fastly.net/dark_all/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            subdomains: 'abcd'
+        }),
+        osm_dark: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            className: 'filter invert hue-rotate-180 brightness-75 contrast-125'
+        })
+    };
+
+    let activeTileLayer = BASEMAP_TILES.esri_dark.addTo(map);
+
+    document.getElementById('basemap-selector').addEventListener('change', (e) => {
+        map.removeLayer(activeTileLayer);
+        activeTileLayer = BASEMAP_TILES[e.target.value] || BASEMAP_TILES.esri_dark;
+        activeTileLayer.addTo(map);
+    });
 
     let markersLayer = L.layerGroup().addTo(map);
 
@@ -148,8 +165,8 @@ document.addEventListener('DOMContentLoaded', () => {
         
         currentNodes.forEach(node => {
             let color = "#6366f1";
-            let radius = 4;
-            let fillOpacity = 0.8;
+            let radius = 4.5;
+            let fillOpacity = 0.85;
 
             if (currentLayerField === "beta_int") {
                 color = getViridisColor(node.beta_int, 0.0, 0.6);
@@ -162,24 +179,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 else if (node.lisa === "High-Low") color = "#f97316";
                 else if (node.lisa === "Low-High") color = "#3b82f6";
                 else color = "#64748b";
-                radius = 4.5;
+                radius = 5.0;
             } else if (currentLayerField === "deficit") {
                 if (node.is_deficit) {
                     color = "#f43f5e";
-                    radius = 6;
+                    radius = 6.5;
                     fillOpacity = 0.95;
                 } else {
                     color = "#334155";
-                    radius = 3;
-                    fillOpacity = 0.3;
+                    radius = 3.0;
+                    fillOpacity = 0.35;
                 }
             }
 
             const marker = L.circleMarker([node.lat, node.lng], {
                 radius: radius,
                 fillColor: color,
-                color: "#080c14",
-                weight: 1,
+                color: "#070a12",
+                weight: 1.2,
                 opacity: 1,
                 fillOpacity: fillOpacity
             });
@@ -213,7 +230,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 3. City Selector Event
     document.getElementById('city-selector').addEventListener('change', (e) => {
-        activeCityKey = e.target.value;
+        switchCity(e.target.value);
+    });
+
+    window.switchCityFromTable = function(cityKey) {
+        document.getElementById('city-selector').value = cityKey;
+        switchCity(cityKey);
+        activateTab(document.getElementById('tab-map'), document.getElementById('view-map-container'));
+    };
+
+    function switchCity(cityKey) {
+        activeCityKey = cityKey;
         activeCity = CITIES[activeCityKey];
         currentNodes = activeCity.nodes_generator(activeCity.n_nodes);
         
@@ -225,7 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('metric-sqgi').textContent = activeCity.sqgi;
 
         renderMapNodes();
-    });
+    }
 
     // 4. Layer Selector Event
     document.getElementById('layer-selector').addEventListener('change', (e) => {
@@ -246,7 +273,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const gamma = parseFloat(e.target.value);
         valGamma.textContent = gamma.toFixed(2);
         
-        // Dynamically adjust R2 and AICc feedback
         const baseR2 = parseFloat(activeCity.r2);
         const adjR2 = (baseR2 - Math.abs(gamma - 0.25) * 0.05).toFixed(4);
         document.getElementById('metric-r2').textContent = adjR2;
