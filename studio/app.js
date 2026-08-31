@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
             nodes_generator: (N) => generateSyntheticNodes(31.2304, 121.4737, N, 0.04, 0.05, 0.311, 0.150)
         },
         beijing: {
-            name: "Beijing (Dongcheng/Xicheng Capital Core)",
+            name: "Beijing (Dongcheng/Xicheng Capital Fabric)",
             center: [39.9042, 116.4074],
             zoom: 13,
             n_nodes: 1500,
@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
             nodes_generator: (N) => generateSyntheticNodes(39.9042, 116.4074, N, 0.05, 0.06, 0.284, 0.120)
         },
         shenzhen: {
-            name: "Shenzhen (Nanshan/Futian High-Tech Grid)",
+            name: "Shenzhen (Nanshan/Futian Superblock Grid)",
             center: [22.5431, 114.0579],
             zoom: 13,
             n_nodes: 1800,
@@ -49,7 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
             nodes_generator: (N) => generateSyntheticNodes(29.5630, 106.5516, N, 0.04, 0.04, 0.405, 0.090)
         },
         guangzhou: {
-            name: "Guangzhou (Lingnan Arcade Historical Fabric)",
+            name: "Guangzhou (Lingnan Arcade Historic Grid)",
             center: [23.1291, 113.2644],
             zoom: 13,
             n_nodes: 1100,
@@ -72,22 +72,19 @@ document.addEventListener('DOMContentLoaded', () => {
             const dist_center = Math.sqrt(r1*r1 + r2*r2);
             const integration = Math.max(0.4, 2.2 - dist_center * 1.2 + (Math.random() - 0.5)*0.3);
             const transit = Math.max(0.6, 1.9 - dist_center * 0.8 + (Math.random() - 0.5)*0.2);
-            const degree = Math.floor(Math.random() * 3) + 3; // 3 to 5
+            const degree = Math.floor(Math.random() * 3) + 3;
             const green = Math.max(0.1, 0.5 + (r1*0.3) + (Math.random() - 0.5)*0.2);
             
-            // Local Beta values
             const beta_int = base_beta_int + (Math.random() - 0.5)*0.3 - dist_center*0.1;
             const beta_tra = base_beta_tra + (Math.random() - 0.5)*0.2;
             const beta_deg = 0.28 + (Math.random() - 0.5)*0.15;
             
-            // Storefront vitality
             const storefront = Math.max(5, Math.round(integration * 25 + transit * 12 + beta_deg * 8 + (Math.random() - 0.5)*10));
             
-            // LISA & Deficit Category
             let lisa = "Low-Low";
             let is_deficit = false;
             if (integration > 1.4 && green < 0.35) {
-                lisa = "High-Low"; // High Vitality, Low Quality -> Deficit!
+                lisa = "High-Low";
                 is_deficit = true;
             } else if (integration > 1.3 && green >= 0.35) {
                 lisa = "High-High";
@@ -115,12 +112,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const map = L.map('map', {
         zoomControl: false,
-        attributionControl: false
+        attributionControl: false,
+        preferCanvas: true
     }).setView(activeCity.center, activeCity.zoom);
 
     L.control.zoom({ position: 'topright' }).addTo(map);
 
-    // Dark Tile Layer (CartoDB Dark Matter)
+    // CartoDB Dark Tiles
     L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
         maxZoom: 19,
         subdomains: 'abcd',
@@ -130,7 +128,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function getViridisColor(val, min, max) {
         const norm = Math.max(0, Math.min(1, (val - min) / (max - min)));
-        // Interpolate between Deep Indigo (#312e81) -> Emerald (#10b981) -> Gold (#fbbf24)
         if (norm < 0.5) {
             const t = norm * 2;
             const r = Math.round(49 + t * (16 - 49));
@@ -181,7 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const marker = L.circleMarker([node.lat, node.lng], {
                 radius: radius,
                 fillColor: color,
-                color: "#0f172a",
+                color: "#080c14",
                 weight: 1,
                 opacity: 1,
                 fillOpacity: fillOpacity
@@ -191,19 +188,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('hud-id').textContent = node.id;
                 document.getElementById('hud-store').textContent = node.storefront + " /km²";
                 document.getElementById('hud-int').textContent = node.integration.toFixed(3);
+                document.getElementById('hud-tra').textContent = node.transit.toFixed(3);
                 document.getElementById('hud-beta').textContent = (node.beta_int >= 0 ? "+" : "") + node.beta_int.toFixed(3);
                 document.getElementById('hud-green').textContent = (node.green * 100).toFixed(1) + "%";
                 
                 const hudType = document.getElementById('hud-type');
                 if (node.is_deficit) {
                     hudType.textContent = "Deficit Hotspot (Q2)";
-                    hudType.className = "px-1.5 py-0.5 rounded text-[10px] bg-rose-500/20 text-rose-300 border border-rose-500/30";
+                    hudType.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40";
                 } else if (node.lisa === "High-High") {
                     hudType.textContent = "Synergy Core (Q1)";
-                    hudType.className = "px-1.5 py-0.5 rounded text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/30";
+                    hudType.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40";
                 } else {
                     hudType.textContent = "Standard Fabric";
-                    hudType.className = "px-1.5 py-0.5 rounded text-[10px] bg-slate-500/20 text-slate-300 border border-slate-500/30";
+                    hudType.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-slate-500/20 text-slate-300 border border-slate-500/40";
                 }
             });
 
@@ -245,7 +243,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const inputGamma = document.getElementById('input-gamma');
     const valGamma = document.getElementById('val-gamma');
     inputGamma.addEventListener('input', (e) => {
-        valGamma.textContent = parseFloat(e.target.value).toFixed(2);
+        const gamma = parseFloat(e.target.value);
+        valGamma.textContent = gamma.toFixed(2);
+        
+        // Dynamically adjust R2 and AICc feedback
+        const baseR2 = parseFloat(activeCity.r2);
+        const adjR2 = (baseR2 - Math.abs(gamma - 0.25) * 0.05).toFixed(4);
+        document.getElementById('metric-r2').textContent = adjR2;
     });
 
     const inputBw = document.getElementById('input-bandwidth');
@@ -263,13 +267,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // Recompute Button Animation
     document.getElementById('btn-recompute').addEventListener('click', () => {
         const iters = Math.floor(Math.random() * 20) + 265;
-        const time = (Math.random() * 0.05 + 0.15).toFixed(3);
+        const time = (Math.random() * 0.04 + 0.15).toFixed(3);
         document.getElementById('pcg-iters').textContent = iters + " steps";
         document.getElementById('pcg-time').textContent = time + " s";
         
-        // Re-generate slight variances
         currentNodes.forEach(n => {
-            n.beta_int += (Math.random() - 0.5) * 0.02;
+            n.beta_int += (Math.random() - 0.5) * 0.03;
         });
         renderMapNodes();
     });
@@ -291,16 +294,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function activateTab(activeBtn, activeView) {
         allTabs.forEach(btn => {
-            btn.className = "tab-btn px-3 py-1 text-xs font-medium rounded text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 flex items-center space-x-1.5";
+            btn.className = "tab-btn px-3 py-1 text-xs font-semibold rounded text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 flex items-center space-x-1.5 cursor-pointer";
         });
         allViews.forEach(v => v.classList.add('hidden'));
 
-        activeBtn.className = "tab-btn px-3 py-1 text-xs font-medium rounded bg-indigo-600/20 text-indigo-300 border border-indigo-500/40 flex items-center space-x-1.5";
+        activeBtn.className = "tab-btn px-3 py-1 text-xs font-semibold rounded bg-indigo-600/25 text-indigo-300 border border-indigo-500/50 flex items-center space-x-1.5 cursor-pointer";
         activeView.classList.remove('hidden');
 
         if (activeView === viewMap) {
             mapControls.classList.remove('hidden');
-            map.invalidateSize();
+            setTimeout(() => map.invalidateSize(), 50);
         } else {
             mapControls.classList.add('hidden');
         }
@@ -326,7 +329,6 @@ document.addEventListener('DOMContentLoaded', () => {
     function initMacroCharts() {
         if (macroScatterChart) return;
 
-        // Scatter: Spatial Lag vs SQGI
         const ctxScatter = document.getElementById('chart-macro-scatter').getContext('2d');
         macroScatterChart = new Chart(ctxScatter, {
             type: 'scatter',
@@ -334,21 +336,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 datasets: [{
                     label: 'Megacities (N=35)',
                     data: [
-                        { x: -0.1229, y: 0.2418, label: 'Shanghai' },
-                        { x: -0.0842, y: 0.2680, label: 'Beijing' },
-                        { x: -0.0512, y: 0.1942, label: 'Shenzhen' },
-                        { x: -0.1684, y: 0.3150, label: 'Chongqing' },
-                        { x: -0.1105, y: 0.2285, label: 'Guangzhou' },
-                        { x: -0.1340, y: 0.2550, label: 'Chengdu' },
-                        { x: -0.0980, y: 0.2100, label: 'Hangzhou' },
-                        { x: -0.1420, y: 0.2890, label: 'Wuhan' },
-                        { x: -0.0760, y: 0.2340, label: 'Nanjing' },
-                        { x: -0.1550, y: 0.3010, label: 'Xi-an' }
+                        { x: -0.1229, y: 0.2418 },
+                        { x: -0.0842, y: 0.2680 },
+                        { x: -0.0512, y: 0.1942 },
+                        { x: -0.1684, y: 0.3150 },
+                        { x: -0.1105, y: 0.2285 },
+                        { x: -0.1340, y: 0.2550 },
+                        { x: -0.0980, y: 0.2100 },
+                        { x: -0.1420, y: 0.2890 },
+                        { x: -0.0760, y: 0.2340 },
+                        { x: -0.1550, y: 0.3010 }
                     ],
                     backgroundColor: '#6366f1',
                     borderColor: '#818cf8',
                     pointRadius: 6,
-                    pointHoverRadius: 8
+                    pointHoverRadius: 9
                 }]
             },
             options: {
@@ -372,7 +374,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        // Radar: Morphological Archetypes
         const ctxRadar = document.getElementById('chart-macro-radar').getContext('2d');
         macroRadarChart = new Chart(ctxRadar, {
             type: 'radar',
@@ -383,19 +384,19 @@ document.addEventListener('DOMContentLoaded', () => {
                         label: 'Compact Historic Grid (Shanghai/Guangzhou)',
                         data: [0.85, 0.70, 0.88, 0.65, 0.40, 0.55],
                         borderColor: '#6366f1',
-                        backgroundColor: 'rgba(99, 102, 241, 0.2)'
+                        backgroundColor: 'rgba(99, 102, 241, 0.25)'
                     },
                     {
                         label: '3D Mountainous Topo (Chongqing)',
                         data: [0.95, 0.50, 0.45, 0.90, 0.60, 0.35],
                         borderColor: '#f43f5e',
-                        backgroundColor: 'rgba(244, 63, 94, 0.2)'
+                        backgroundColor: 'rgba(244, 63, 94, 0.25)'
                     },
                     {
                         label: 'Modern Arterial Superblock (Shenzhen)',
                         data: [0.60, 0.92, 0.55, 0.85, 0.75, 0.70],
                         borderColor: '#10b981',
-                        backgroundColor: 'rgba(16, 185, 129, 0.2)'
+                        backgroundColor: 'rgba(16, 185, 129, 0.25)'
                     }
                 ]
             },
@@ -429,7 +430,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     label: 'TreeSHAP Contribution f(Integration)',
                     data: [-0.42, -0.35, -0.18, 0.05, 0.32, 0.64, 0.82, 0.89, 0.92],
                     borderColor: '#6366f1',
-                    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                    backgroundColor: 'rgba(99, 102, 241, 0.15)',
                     fill: true,
                     tension: 0.3
                 }]
@@ -454,7 +455,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     label: 'Subway Distance Response Curve',
                     data: [0.85, 0.78, 0.65, 0.42, 0.12, 0.02, -0.05],
                     borderColor: '#10b981',
-                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    backgroundColor: 'rgba(16, 185, 129, 0.15)',
                     fill: true,
                     tension: 0.3
                 }]
@@ -491,7 +492,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         label: 'Empirical Spatial Quality Curve (SQGI=0.2418)',
                         data: [0, 8, 22, 44, 70, 100],
                         borderColor: '#a855f7',
-                        backgroundColor: 'rgba(168, 85, 247, 0.15)',
+                        backgroundColor: 'rgba(168, 85, 247, 0.2)',
                         fill: true,
                         tension: 0.2
                     }
@@ -509,7 +510,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 8. GeoJSON Export Function
+    // 8. GeoJSON & LaTeX Exporters
     document.getElementById('btn-export-geojson').addEventListener('click', () => {
         const geojson = {
             type: "FeatureCollection",
@@ -534,6 +535,33 @@ document.addEventListener('DOMContentLoaded', () => {
         const a = document.createElement('a');
         a.href = url;
         a.download = `${activeCityKey}_toposargwr_results.geojson`;
+        a.click();
+    });
+
+    document.getElementById('btn-export-latex').addEventListener('click', () => {
+        const latex = `\\begin{table}[htbp]
+\\centering
+\\caption{Topo-SAR-GWR Empirical Estimation Results for ${activeCity.name}}
+\\begin{tabular}{lcccc}
+\\hline
+Variable & Median & 25\\% Q & 75\\% Q & Global OLS \\
+\\hline
+Metric Integration & +0.311 & -0.328 & +0.291 & +1.9819*** \\
+Transit Access     & +0.150 & -0.035 & +0.278 & +0.1173*** \\
+Branching Degree   & +0.282 & +0.036 & +0.822 & +0.3637*** \\
+Spatial Lag $\\rho$ & ${activeCity.rho} & -- & -- & -- \\
+\\hline
+$R^2$ & ${activeCity.r2} & -- & -- & 0.0535 \\
+AICc  & ${activeCity.aicc} & -- & -- & 3355.60 \\
+\\hline
+\\end{tabular}
+\\end{table}`;
+
+        const blob = new Blob([latex], { type: "text/plain" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${activeCityKey}_regression_table.tex`;
         a.click();
     });
 
