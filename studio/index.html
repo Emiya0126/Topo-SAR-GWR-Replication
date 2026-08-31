@@ -6,14 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>UrbanTopo::Enterprise Pro | 3D Spatial Intelligence & Generative CAD Twin</title>
     
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    
-    <!-- Leaflet 1.9.4 (Rock-Solid Industrial GIS Base) -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- 100% Locally-Vendored Zero-CDN-Failure Stack -->
+    <script src="vendor/tailwind.js"></script>
+    <script src="vendor/lucide.min.js"></script>
+    <link rel="stylesheet" href="vendor/leaflet.css" />
+    <script src="vendor/leaflet.js"></script>
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
@@ -88,16 +85,6 @@
             box-shadow: 0 0 10px rgba(99, 102, 241, 0.8);
             border: 2px solid #ffffff;
         }
-
-        /* Flowing Particle Animation */
-        @keyframes pulseGlow {
-            0% { transform: scale(1); opacity: 0.8; }
-            50% { transform: scale(1.4); opacity: 0.3; }
-            100% { transform: scale(1); opacity: 0.8; }
-        }
-        .pulse-ring {
-            animation: pulseGlow 2.5s infinite ease-in-out;
-        }
     </style>
 </head>
 <body id="app-body" class="h-screen w-screen flex flex-col relative select-none isometric-3d-inactive">
@@ -154,6 +141,7 @@
                 <i data-lucide="map" class="w-3.5 h-3.5 mr-1.5 text-emerald-400"></i>
                 <select id="basemap-selector" class="bg-transparent text-slate-200 font-semibold focus:outline-none cursor-pointer font-mono-code text-[11px]">
                     <option value="carto-dark">Carto Dark Matter</option>
+                    <option value="gaode">高德地图 (AutoNavi Dark)</option>
                     <option value="esri-gray">Esri Gray Canvas</option>
                     <option value="osm">OpenStreetMap</option>
                     <option value="esri-sat">Esri Satellite</option>
