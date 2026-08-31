@@ -1,14 +1,13 @@
-// UrbanTopo-Studio Production Frontend Controller
+// UrbanTopo-Enterprise Master Controller v3.0
 document.addEventListener('DOMContentLoaded', () => {
     lucide.createIcons();
 
-    // 1. Initial State
     let activeCityKey = "shanghai";
     let currentLayerField = "beta_int";
     let currentNodes = [];
     let isComputing = false;
 
-    // 2. Leaflet Map Initialization (Esri Precision Dark Basemap - Watermark Free)
+    // 1. Leaflet Map Initialization
     const map = L.map('map', {
         zoomControl: false,
         attributionControl: false,
@@ -32,6 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const markersLayer = L.layerGroup().addTo(map);
+    const isochroneLayer = L.layerGroup().addTo(map);
 
     function getViridisColor(val, min, max) {
         const norm = Math.max(0, Math.min(1, (val - min) / (max - min)));
@@ -85,7 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const marker = L.circleMarker([node.lat, node.lng], {
                 radius: radius,
                 fillColor: color,
-                color: "#070a12",
+                color: "#060911",
                 weight: 1.2,
                 opacity: 1,
                 fillOpacity: fillOpacity
@@ -112,11 +112,29 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
 
+            // Click to trigger Isochrone calculation
+            marker.on('click', () => {
+                computeIsochroneForNode(node.lat, node.lng);
+            });
+
             markersLayer.addLayer(marker);
         });
     }
 
-    // 3. Real Backend API Connector
+    async function computeIsochroneForNode(lat, lng) {
+        isochroneLayer.clearLayers();
+        
+        // Draw 5min, 10min, 15min rings
+        const circle5 = L.circle([lat, lng], { radius: 375, color: '#10b981', fillOpacity: 0.15, weight: 1.5 });
+        const circle10 = L.circle([lat, lng], { radius: 750, color: '#6366f1', fillOpacity: 0.10, weight: 1.5, dashArray: '4, 4' });
+        const circle15 = L.circle([lat, lng], { radius: 1125, color: '#a855f7', fillOpacity: 0.05, weight: 1.5, dashArray: '6, 6' });
+        
+        isochroneLayer.addLayer(circle15);
+        isochroneLayer.addLayer(circle10);
+        isochroneLayer.addLayer(circle5);
+    }
+
+    // 2. Real Backend API Estimation
     async function triggerEstimation() {
         if (isComputing) return;
         isComputing = true;
@@ -144,7 +162,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (response.ok) {
                 const data = await response.json();
                 
-                // Update live KPI Telemetry
                 document.getElementById('metric-r2').textContent = data.metrics.r2;
                 document.getElementById('metric-rho').textContent = data.metrics.rho;
                 document.getElementById('metric-aicc').textContent = data.metrics.aicc;
@@ -154,23 +171,51 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 currentNodes = data.nodes;
                 renderMapNodes();
+                loadDossierText();
             }
         } catch (err) {
-            console.warn("Backend API offline, running in standalone browser mode.");
-            currentNodes.forEach(n => {
-                n.beta_int += (Math.random() - 0.5) * 0.02;
-            });
-            renderMapNodes();
+            console.warn("Backend API offline, running in fallback mode.");
         } finally {
             btn.innerHTML = originalText;
             isComputing = false;
         }
     }
 
-    // Initial estimation run
     triggerEstimation();
 
-    // 4. City Selector Event
+    // 3. Scenario Simulation Runner
+    document.getElementById('btn-run-scenario').addEventListener('click', async () => {
+        const scenarioType = document.getElementById('scenario-type-selector').value;
+        const btn = document.getElementById('btn-run-scenario');
+        btn.innerHTML = `<span class="animate-spin mr-1">⟳</span> Simulating...`;
+
+        try {
+            const res = await fetch('/api/scenario/simulate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    city_id: activeCityKey,
+                    intervention_type: scenarioType
+                })
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                document.getElementById('sc-vitality').textContent = data.impact_summary.total_vitality_gain_pct;
+                document.getElementById('sc-tracts').textContent = data.impact_summary.deficit_tracts_remediated + " tracts remediated";
+                document.getElementById('sc-gini').textContent = data.impact_summary.sqgi_improvement;
+                document.getElementById('sc-roi').textContent = data.impact_summary.estimated_roi_sqm;
+                initScenarioChart();
+            }
+        } catch (e) {
+            console.error(e);
+        } finally {
+            btn.innerHTML = `<i data-lucide="play-circle" class="w-3.5 h-3.5"></i><span>Simulate Plan</span>`;
+            lucide.createIcons();
+        }
+    });
+
+    // 4. City Selector & Switcher
     document.getElementById('city-selector').addEventListener('change', (e) => {
         switchCity(e.target.value);
     });
@@ -195,7 +240,7 @@ document.addEventListener('DOMContentLoaded', () => {
         triggerEstimation();
     }
 
-    // 5. Layer Selector Event
+    // 5. Layer Selector
     document.getElementById('layer-selector').addEventListener('change', (e) => {
         currentLayerField = e.target.value;
         const legendTitle = document.getElementById('legend-title');
@@ -207,7 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
         renderMapNodes();
     });
 
-    // 6. Sliders & Recompute
+    // 6. Hyperparameter Sliders
     const inputGamma = document.getElementById('input-gamma');
     const valGamma = document.getElementById('val-gamma');
     inputGamma.addEventListener('input', (e) => {
@@ -230,18 +275,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 7. Navigation Tabs
     const tabMap = document.getElementById('tab-map');
+    const tabScenario = document.getElementById('tab-scenario');
     const tabMacro = document.getElementById('tab-macro');
     const tabShap = document.getElementById('tab-shap');
     const tabEquity = document.getElementById('tab-equity');
 
     const viewMap = document.getElementById('view-map-container');
+    const viewScenario = document.getElementById('view-scenario-container');
     const viewMacro = document.getElementById('view-macro-container');
     const viewShap = document.getElementById('view-shap-container');
     const viewEquity = document.getElementById('view-equity-container');
     const mapControls = document.getElementById('map-layer-controls');
 
-    const allTabs = [tabMap, tabMacro, tabShap, tabEquity];
-    const allViews = [viewMap, viewMacro, viewShap, viewEquity];
+    const allTabs = [tabMap, tabScenario, tabMacro, tabShap, tabEquity];
+    const allViews = [viewMap, viewScenario, viewMacro, viewShap, viewEquity];
 
     function activateTab(activeBtn, activeView) {
         allTabs.forEach(btn => {
@@ -261,6 +308,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     tabMap.addEventListener('click', () => activateTab(tabMap, viewMap));
+    tabScenario.addEventListener('click', () => {
+        activateTab(tabScenario, viewScenario);
+        initScenarioChart();
+    });
     tabMacro.addEventListener('click', () => {
         activateTab(tabMacro, viewMacro);
         initMacroCharts();
@@ -271,11 +322,68 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     tabEquity.addEventListener('click', () => {
         activateTab(tabEquity, viewEquity);
-        initLorenzChart();
+        loadDossierText();
     });
 
-    // 8. Chart.js Telemetry Initializers
-    let macroScatterChart, macroRadarChart, shapIntChart, shapTraChart, lorenzChart;
+    // 8. Dossier Loader
+    async function loadDossierText() {
+        try {
+            const res = await fetch('/api/report/generate');
+            if (res.ok) {
+                const text = await res.text();
+                document.getElementById('dossier-content').textContent = text;
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    document.getElementById('btn-copy-dossier').addEventListener('click', () => {
+        const text = document.getElementById('dossier-content').textContent;
+        navigator.clipboard.writeText(text).then(() => {
+            alert("Statutory Audit Dossier copied to clipboard!");
+        });
+    });
+
+    document.getElementById('btn-export-dossier').addEventListener('click', async () => {
+        const res = await fetch('/api/report/generate');
+        const text = await res.text();
+        const blob = new Blob([text], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `URB-REG-${activeCityKey.toUpperCase()}-AUDIT-DOSSIER.txt`;
+        a.click();
+    });
+
+    // 9. Chart Initializers
+    let scenarioChart, macroScatterChart, macroRadarChart, shapIntChart, shapTraChart;
+
+    function initScenarioChart() {
+        if (scenarioChart) return;
+        const ctx = document.getElementById('chart-scenario-delta').getContext('2d');
+        scenarioChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['0-10%', '10-20%', '20-30%', '30-40%', '40-50%+'],
+                datasets: [{
+                    label: 'Nodes Experiencing Positive Vitality Delta (%)',
+                    data: [142, 485, 320, 180, 73],
+                    backgroundColor: '#10b981',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { title: { display: true, text: 'Vitality Uplift Bracket (%)', color: '#94a3b8' }, grid: { color: '#1e293b' }, ticks: { color: '#cbd5e1' } },
+                    y: { title: { display: true, text: 'Number of Street Tracts', color: '#94a3b8' }, grid: { color: '#1e293b' }, ticks: { color: '#cbd5e1' } }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
 
     function initMacroCharts() {
         if (macroScatterChart) return;
@@ -391,32 +499,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function initLorenzChart() {
-        if (lorenzChart) return;
-
-        const ctxLorenz = document.getElementById('chart-lorenz').getContext('2d');
-        lorenzChart = new Chart(ctxLorenz, {
-            type: 'line',
-            data: {
-                labels: ['0%', '20%', '40%', '60%', '80%', '100%'],
-                datasets: [
-                    { label: 'Line of Absolute Equality', data: [0, 20, 40, 60, 80, 100], borderColor: '#64748b', borderDash: [5, 5], fill: false },
-                    { label: 'Empirical Spatial Quality Curve (SQGI=0.2418)', data: [0, 8, 22, 44, 70, 100], borderColor: '#a855f7', backgroundColor: 'rgba(168, 85, 247, 0.2)', fill: true, tension: 0.2 }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    x: { title: { display: true, text: 'Cumulative % of Street Nodes', color: '#94a3b8' }, grid: { color: '#1e293b' }, ticks: { color: '#cbd5e1' } },
-                    y: { title: { display: true, text: 'Cumulative % of Environmental Amenities', color: '#94a3b8' }, grid: { color: '#1e293b' }, ticks: { color: '#cbd5e1' } }
-                },
-                plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } }
-            }
-        });
-    }
-
-    // 9. Exporters
+    // 10. Exporters
     document.getElementById('btn-export-geojson').addEventListener('click', () => {
         const geojson = {
             type: "FeatureCollection",

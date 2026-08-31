@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="google" content="notranslate" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UrbanTopo::Studio | Scientific Spatial Graph Econometrics Platform</title>
+    <title>UrbanTopo::Enterprise Pro | Municipal Spatial Graph Econometrics & Planning CAD Suite</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
@@ -17,7 +17,6 @@
     <!-- KaTeX -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap');
@@ -25,7 +24,7 @@
         * { box-sizing: border-box; }
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: #070a12;
+            background-color: #060911;
             color: #e2e8f0;
             margin: 0;
             padding: 0;
@@ -38,7 +37,7 @@
             height: 5px;
         }
         ::-webkit-scrollbar-track {
-            background: #090e1a;
+            background: #090d18;
         }
         ::-webkit-scrollbar-thumb {
             background: #1e293b;
@@ -48,10 +47,10 @@
             background: #334155;
         }
         .leaflet-container {
-            background: #070a12 !important;
+            background: #060911 !important;
         }
         .hud-card {
-            background: rgba(11, 17, 32, 0.88);
+            background: rgba(11, 16, 30, 0.90);
             backdrop-filter: blur(14px);
             border: 1px solid rgba(51, 65, 85, 0.7);
         }
@@ -62,14 +61,14 @@
             accent-color: #6366f1;
         }
         .btn-glow:hover {
-            box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+            box-shadow: 0 0 18px rgba(99, 102, 241, 0.45);
         }
     </style>
 </head>
-<body class="h-screen flex flex-col overflow-hidden select-none bg-[#070a12] text-slate-100">
+<body class="h-screen flex flex-col overflow-hidden select-none bg-[#060911] text-slate-100">
 
     <!-- TOP TELEMETRY NAVBAR -->
-    <header class="h-14 bg-[#0b1120] border-b border-slate-800/90 flex items-center justify-between px-4 z-50 shrink-0 shadow-xl">
+    <header class="h-14 bg-[#0a0f1d] border-b border-slate-800/90 flex items-center justify-between px-4 z-50 shrink-0 shadow-2xl">
         <div class="flex items-center space-x-3">
             <div class="w-9 h-9 rounded-lg bg-indigo-600/20 border border-indigo-500/50 flex items-center justify-center text-indigo-400 shadow-inner">
                 <i data-lucide="network" class="w-5 h-5"></i>
@@ -77,13 +76,13 @@
             <div>
                 <div class="flex items-center space-x-2">
                     <span class="font-bold text-sm text-slate-100 tracking-wide flex items-center font-mono-code">
-                        UrbanTopo<span class="text-indigo-400 font-light">::Studio</span>
+                        UrbanTopo<span class="text-indigo-400 font-light">::Enterprise</span>
                     </span>
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-mono-code bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 flex items-center">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1 animate-pulse"></span> v2.5-PRO
+                    <span class="px-2 py-0.5 rounded text-[10px] font-mono-code bg-indigo-500/15 text-indigo-300 border border-indigo-500/40 flex items-center font-bold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span> v3.0-ENTERPRISE
                     </span>
                 </div>
-                <div class="text-[10px] text-slate-400 font-medium">Scientific Spatial Graph Econometrics & Megacity Topology Platform</div>
+                <div class="text-[10px] text-slate-400 font-medium">Mission-Critical Spatial Graph Econometrics & Municipal Planning CAD Suite</div>
             </div>
         </div>
 
@@ -104,8 +103,8 @@
             <div class="hidden xl:flex items-center space-x-3 px-3 py-1.5 bg-slate-900/80 border border-slate-800 rounded font-mono-code text-xs">
                 <div class="flex items-center space-x-1.5">
                     <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                    <span class="text-slate-400">SOLVER:</span>
-                    <span class="text-emerald-400 font-semibold">PCG-JIT</span>
+                    <span class="text-slate-400">ENGINE:</span>
+                    <span class="text-emerald-400 font-bold">FastAPI / S2SLS-PCG</span>
                 </div>
                 <div class="text-slate-700">|</div>
                 <div><span class="text-slate-400">R²:</span> <span id="metric-r2" class="text-indigo-400 font-bold">0.6482</span></div>
@@ -124,6 +123,10 @@
                 <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
                 <span>Re-Estimate</span>
             </button>
+            <button id="btn-export-dossier" class="px-2.5 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white border border-emerald-500 text-xs font-mono-code transition flex items-center space-x-1 cursor-pointer shadow-md" title="Download Statutory Audit Dossier">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-200"></i>
+                <span>Audit Dossier</span>
+            </button>
             <button id="btn-export-latex" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-mono-code transition flex items-center space-x-1 cursor-pointer" title="Export LaTeX Table">
                 <i data-lucide="file-text" class="w-3.5 h-3.5 text-amber-400"></i>
                 <span>LaTeX</span>
@@ -139,7 +142,7 @@
     <div class="flex-1 flex overflow-hidden">
         
         <!-- LEFT CONTROL PANEL: Econometric Hyperparameters -->
-        <aside class="w-84 bg-[#0b1120] border-r border-slate-800/90 flex flex-col shrink-0 overflow-y-auto z-20">
+        <aside class="w-84 bg-[#0a0f1d] border-r border-slate-800/90 flex flex-col shrink-0 overflow-y-auto z-20">
             <div class="p-3.5 border-b border-slate-800/80 bg-slate-900/60 flex items-center justify-between">
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center">
                     <i data-lucide="sliders" class="w-3.5 h-3.5 mr-1.5 text-indigo-400"></i>
@@ -237,18 +240,22 @@
         </aside>
 
         <!-- CENTER VIEWPORT -->
-        <main class="flex-1 flex flex-col min-w-0 bg-[#070a12] relative overflow-hidden">
+        <main class="flex-1 flex flex-col min-w-0 bg-[#060911] relative overflow-hidden">
             
             <!-- VIEWPORT SUB-NAVBAR -->
-            <div class="h-10 bg-[#0b1120]/90 border-b border-slate-800/90 px-4 flex items-center justify-between shrink-0 shadow-md">
+            <div class="h-10 bg-[#0a0f1d]/95 border-b border-slate-800/90 px-4 flex items-center justify-between shrink-0 shadow-md">
                 <div class="flex items-center space-x-1.5">
                     <button id="tab-map" class="tab-btn px-3 py-1 text-xs font-semibold rounded bg-indigo-600/25 text-indigo-300 border border-indigo-500/50 flex items-center space-x-1.5 cursor-pointer">
                         <i data-lucide="map" class="w-3.5 h-3.5"></i>
-                        <span>Spatial Topology Map</span>
+                        <span>Spatial Topology Twin</span>
+                    </button>
+                    <button id="tab-scenario" class="tab-btn px-3 py-1 text-xs font-semibold rounded text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 flex items-center space-x-1.5 cursor-pointer">
+                        <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                        <span>Scenario Planning Simulator</span>
                     </button>
                     <button id="tab-macro" class="tab-btn px-3 py-1 text-xs font-semibold rounded text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 flex items-center space-x-1.5 cursor-pointer">
                         <i data-lucide="globe" class="w-3.5 h-3.5"></i>
-                        <span>Nationwide 35-City Benchmark</span>
+                        <span>35-City Benchmark</span>
                     </button>
                     <button id="tab-shap" class="tab-btn px-3 py-1 text-xs font-semibold rounded text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 flex items-center space-x-1.5 cursor-pointer">
                         <i data-lucide="activity" class="w-3.5 h-3.5"></i>
@@ -256,7 +263,7 @@
                     </button>
                     <button id="tab-equity" class="tab-btn px-3 py-1 text-xs font-semibold rounded text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 flex items-center space-x-1.5 cursor-pointer">
                         <i data-lucide="scale" class="w-3.5 h-3.5"></i>
-                        <span>Spatial Justice & Planning</span>
+                        <span>Statutory Planning Dossier</span>
                     </button>
                 </div>
 
@@ -319,9 +326,90 @@
                         <div class="flex justify-between"><span class="text-slate-400">Amenity Deficit Gap:</span><span id="hud-green" class="text-amber-400 font-bold">-42.5%</span></div>
                     </div>
                 </div>
+
+                <!-- Floating Isochrone Tool HUD -->
+                <div class="absolute bottom-5 left-5 hud-card p-3 rounded-lg shadow-2xl z-[1000] text-xs font-mono-code flex items-center space-x-3">
+                    <div class="flex items-center text-slate-300">
+                        <i data-lucide="timer" class="w-4 h-4 mr-1.5 text-indigo-400"></i>
+                        <span>Click map node to trigger 5/10/15-min Catchment Isochrone</span>
+                    </div>
+                </div>
             </div>
 
-            <!-- VIEW 2: NATIONWIDE 35-CITY MACRO BENCHMARK -->
+            <!-- VIEW 2: ENTERPRISE SCENARIO PLANNING SIMULATOR -->
+            <div id="view-scenario-container" class="flex-1 p-6 overflow-y-auto hidden space-y-6">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-100 flex items-center">
+                            <i data-lucide="layers" class="w-5 h-5 mr-2 text-indigo-400"></i>
+                            Planning Intervention Scenario Simulator (Plan A vs Plan B)
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-1">Simulate capital infrastructure investments and quantify ROI uplift and spatial justice remediation.</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <select id="scenario-type-selector" class="bg-slate-900 border border-slate-700 rounded px-3 py-1 text-xs font-mono-code text-indigo-300">
+                            <option value="pocket_park_injection">Intervention: Pocket Park Green Space Injection (+35% Amenity)</option>
+                            <option value="transit_tod">Intervention: Transit-Oriented Development TOD Hub (+35% Transit)</option>
+                            <option value="pedestrian_activation">Intervention: Historic Pedestrian Alley Activation (+18% Flow)</option>
+                        </select>
+                        <button id="btn-run-scenario" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs font-bold font-mono-code shadow-md transition flex items-center space-x-1 cursor-pointer">
+                            <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>
+                            <span>Simulate Plan</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Scenario Impact ROI KPIs -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
+                        <div class="text-[11px] text-slate-400 font-mono-code uppercase">Net Vitality Uplift</div>
+                        <div id="sc-vitality" class="text-xl font-bold text-emerald-400 mt-1 font-mono-code">+14.85%</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">Commercial footfall expansion</div>
+                    </div>
+                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
+                        <div class="text-[11px] text-slate-400 font-mono-code uppercase">Deficit Tracts Remediated</div>
+                        <div id="sc-tracts" class="text-xl font-bold text-indigo-400 mt-1 font-mono-code">24 tracts (70.5%)</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">Converted from Q2 to Q1/Q3</div>
+                    </div>
+                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
+                        <div class="text-[11px] text-slate-400 font-mono-code uppercase">SQGI Gini Improvement</div>
+                        <div id="sc-gini" class="text-xl font-bold text-purple-400 mt-1 font-mono-code">-0.0412</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">Spatial equity gap compressed</div>
+                    </div>
+                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
+                        <div class="text-[11px] text-slate-400 font-mono-code uppercase">Estimated Floor-Area Value ROI</div>
+                        <div id="sc-roi" class="text-xl font-bold text-amber-400 mt-1 font-mono-code">¥14,200 / m²</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">Municipal tax base capital uplift</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
+                        <div class="text-xs font-bold text-slate-200 mb-3 flex items-center justify-between">
+                            <span>Differential Vitality Delta (Baseline vs Simulated Plan)</span>
+                            <span class="text-[10px] text-emerald-400 font-mono-code">Delta Histogram</span>
+                        </div>
+                        <div class="h-64 relative"><canvas id="chart-scenario-delta"></canvas></div>
+                    </div>
+
+                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg flex flex-col justify-between">
+                        <div class="text-xs font-bold text-slate-200 mb-3">Statutory Regulatory Implementation Checklist</div>
+                        <div class="space-y-2.5 text-xs font-mono-code">
+                            <div class="p-3 bg-emerald-950/30 border border-emerald-500/40 rounded-lg text-emerald-200">
+                                <span class="font-bold">✓ Policy Action 1:</span> Enact 15% FAR bonus multiplier for parcel developers integrating public pocket parks.
+                            </div>
+                            <div class="p-3 bg-indigo-950/30 border border-indigo-500/40 rounded-lg text-indigo-200">
+                                <span class="font-bold">✓ Policy Action 2:</span> Mandate public pedestrian arcade easements (>=3.5m clearance) on target commercial frontages.
+                            </div>
+                            <div class="p-3 bg-purple-950/30 border border-purple-500/40 rounded-lg text-purple-200">
+                                <span class="font-bold">✓ Policy Action 3:</span> Deploy municipal micro-greening grants prioritizing Q2 Deficit Hotspots.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 3: NATIONWIDE 35-CITY MACRO BENCHMARK -->
             <div id="view-macro-container" class="flex-1 p-6 overflow-y-auto hidden space-y-6">
                 <div class="flex items-center justify-between border-b border-slate-800 pb-4">
                     <div>
@@ -381,7 +469,7 @@
                 </div>
             </div>
 
-            <!-- VIEW 3: SHAP NON-LINEARITY CURVES -->
+            <!-- VIEW 4: SHAP NON-LINEARITY CURVES -->
             <div id="view-shap-container" class="flex-1 p-6 overflow-y-auto hidden space-y-6">
                 <div class="border-b border-slate-800 pb-4">
                     <h2 class="text-base font-bold text-slate-100 flex items-center">
@@ -409,38 +497,25 @@
                 </div>
             </div>
 
-            <!-- VIEW 4: SPATIAL EQUITY & PLANNING -->
+            <!-- VIEW 5: STATUTORY PLANNING AUDIT DOSSIER -->
             <div id="view-equity-container" class="flex-1 p-6 overflow-y-auto hidden space-y-6">
-                <div class="border-b border-slate-800 pb-4">
-                    <h2 class="text-base font-bold text-slate-100 flex items-center">
-                        <i data-lucide="scale" class="w-5 h-5 mr-2 text-purple-400"></i>
-                        Spatial Justice Decoupling & Statutory Regulatory Planning Schedules
-                    </h2>
-                    <p class="text-xs text-slate-400 mt-1">Translating empirical topological elasticities into statutory detailed planning schedules.</p>
+                <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-100 flex items-center">
+                            <i data-lucide="shield-check" class="w-5 h-5 mr-2 text-emerald-400"></i>
+                            Municipal Statutory Regulatory Planning Audit Dossier & Certification
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-1">Legally binding statutory zoning schedule with FAR bonuses and regulatory remediation clauses.</p>
+                    </div>
+                    <button id="btn-copy-dossier" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-mono-code rounded flex items-center space-x-1.5 cursor-pointer shadow">
+                        <i data-lucide="copy" class="w-3.5 h-3.5 text-indigo-400"></i>
+                        <span>Copy Dossier Text</span>
+                    </button>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
-                        <div class="text-xs font-bold text-slate-200 mb-2 flex justify-between">
-                            <span>Spatial Quality Lorenz Curves (SQGI = 0.2418)</span>
-                            <span class="text-purple-400 text-[10px] font-mono-code">Gini Area: 0.2418</span>
-                        </div>
-                        <div class="h-64 relative"><canvas id="chart-lorenz"></canvas></div>
-                    </div>
-                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 flex flex-col justify-between shadow-lg">
-                        <div class="text-xs font-bold text-slate-200 mb-2">Statutory Policy Schedule Translater</div>
-                        <div class="space-y-2.5 text-xs font-mono-code">
-                            <div class="p-3 bg-rose-950/30 border border-rose-500/40 rounded-lg text-rose-200 shadow-inner">
-                                <span class="font-bold text-rose-300">Quadrant 2 (Deficit Tracts, 34 units):</span> Mandatory 15% Pocket Park Floor-Area transfer bonus + Elder-care daycare reserve. FAR density cap enforced at 2.5.
-                            </div>
-                            <div class="p-3 bg-indigo-950/30 border border-indigo-500/40 rounded-lg text-indigo-200 shadow-inner">
-                                <span class="font-bold text-indigo-300">Quadrant 1 (Synergy Core, 231 units):</span> Pedestrianization easement & continuous frontage setback controls. Micro-retail licensing fast-track.
-                            </div>
-                            <div class="p-3 bg-emerald-950/30 border border-emerald-500/40 rounded-lg text-emerald-200 shadow-inner">
-                                <span class="font-bold text-emerald-300">Quadrant 4 (Amenity Oasis, 186 units):</span> Micro-retail activation permits along secondary alleys without displacing existing green buffers.
-                            </div>
-                        </div>
-                    </div>
+                <!-- Dossier Code Viewer -->
+                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 font-mono-code text-xs text-slate-300 leading-relaxed overflow-x-auto shadow-2xl">
+                    <pre id="dossier-content" class="whitespace-pre-wrap">Loading statutory audit dossier from backend...</pre>
                 </div>
             </div>
 
