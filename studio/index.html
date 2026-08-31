@@ -4,600 +4,421 @@
     <meta charset="UTF-8">
     <meta name="google" content="notranslate" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UrbanTopo::Enterprise Pro | Spatial Graph AI & Planning CAD Twin</title>
+    <title>UrbanTopo Studio Pro | 3D Spatial Intelligence & Generative CAD Twin</title>
+    
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Leaflet CSS & JS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <!-- Chart.js -->
+    
+    <!-- MapLibre GL (True 3D WebGL Engine with Pitch & Bearing) -->
+    <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
+    <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+    
+    <!-- Chart.js & KaTeX -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- KaTeX -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
 
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
         
         * { box-sizing: border-box; }
         body {
-            font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: #040711;
-            color: #e2e8f0;
+            font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
+            background-color: #030712;
+            color: #f3f4f6;
             margin: 0;
             padding: 0;
+            overflow: hidden;
         }
         .font-mono-code {
-            font-family: 'Fira Code', 'Courier New', monospace;
+            font-family: 'Fira Code', monospace;
         }
-        ::-webkit-scrollbar {
-            width: 5px;
-            height: 5px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #070b16;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #1e293b;
-            border-radius: 3px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #334155;
-        }
-        .leaflet-container {
-            background: #040711 !important;
-        }
-        .hud-card {
-            background: rgba(8, 14, 28, 0.94);
-            backdrop-filter: blur(18px);
-            border: 1px solid rgba(51, 65, 85, 0.8);
-        }
-        .hud-card:hover {
-            border-color: rgba(99, 102, 241, 0.6);
-        }
-        input[type=range] {
-            accent-color: #6366f1;
-        }
-        .btn-glow:hover {
-            box-shadow: 0 0 20px rgba(99, 102, 241, 0.55);
-        }
-        .pro-forma-modal {
-            background: rgba(10, 16, 32, 0.96);
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: #030712; }
+        ::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 2px; }
+        ::-webkit-scrollbar-thumb:hover { background: #374151; }
+
+        /* Industrial Glassmorphism Panels */
+        .glass-panel {
+            background: rgba(11, 17, 33, 0.85);
             backdrop-filter: blur(20px);
-            border: 1px solid rgba(99, 102, 241, 0.4);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7);
+        }
+        .glass-card {
+            background: rgba(17, 24, 39, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .glass-card:hover {
+            border-color: rgba(99, 102, 241, 0.4);
+        }
+
+        /* 3D Viewport Fullscreen */
+        #map-container {
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        .maplibregl-canvas {
+            outline: none;
+        }
+
+        /* Custom Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: #1e293b;
+            height: 4px;
+            border-radius: 2px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 14px;
+            width: 14px;
+            border-radius: 50%;
+            background: #6366f1;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.8);
+            border: 2px solid #ffffff;
+        }
+
+        /* Glow Elements */
+        .neon-glow-indigo {
+            box-shadow: 0 0 25px -5px rgba(99, 102, 241, 0.5);
+        }
+        .neon-glow-emerald {
+            box-shadow: 0 0 25px -5px rgba(16, 185, 129, 0.5);
         }
     </style>
 </head>
-<body class="h-screen flex flex-col overflow-hidden select-none bg-[#040711] text-slate-100">
+<body class="h-screen w-screen flex flex-col relative select-none">
 
-    <!-- TOP TELEMETRY NAVBAR -->
-    <header class="h-14 bg-[#070c1a] border-b border-slate-800/90 flex items-center justify-between px-4 z-50 shrink-0 shadow-2xl">
-        <div class="flex items-center space-x-3">
-            <div class="w-9 h-9 rounded-lg bg-indigo-600/20 border border-indigo-500/50 flex items-center justify-center text-indigo-400 shadow-inner">
-                <i data-lucide="network" class="w-5 h-5"></i>
+    <!-- 1. FULLSCREEN 3D WEBGL MAP CANVAS -->
+    <div id="map-container"></div>
+
+    <!-- 2. TOP INDUSTRIAL COMMAND BAR (Floating Island) -->
+    <header class="absolute top-4 left-4 right-4 h-14 glass-panel rounded-2xl flex items-center justify-between px-5 z-40 border border-slate-700/60 shadow-2xl">
+        
+        <!-- Brand & Product Identity -->
+        <div class="flex items-center space-x-3.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-purple-700 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+                <i data-lucide="boxes" class="w-5 h-5"></i>
             </div>
             <div>
                 <div class="flex items-center space-x-2">
-                    <span class="font-bold text-sm text-slate-100 tracking-wide flex items-center font-mono-code">
-                        UrbanTopo<span class="text-indigo-400 font-light">::Enterprise</span>
+                    <span class="font-extrabold text-sm tracking-wider text-white font-mono-code">
+                        UrbanTopo<span class="text-indigo-400 font-normal">::GeoTwin</span>
                     </span>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-mono-code bg-indigo-500/15 text-indigo-300 border border-indigo-500/40 flex items-center font-bold">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span> v4.5-PRO
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono-code bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
+                        v5.0 PRO
                     </span>
                 </div>
-                <div id="txt-subtitle" class="text-[10px] text-slate-400 font-medium">Mission-Critical Spatial Graph AI, 3D Digital Twin & Statutory CAD Suite</div>
+                <div class="text-[10px] text-slate-400 font-medium tracking-tight">Mission-Critical Spatial Graph AI & Generative CAD Twin</div>
             </div>
         </div>
 
-        <!-- Global Metropolis Selector & Telemetry -->
-        <div class="flex items-center space-x-3">
-            <div class="flex items-center bg-slate-900/90 border border-slate-700/80 rounded-md px-3 py-1.5 text-xs shadow-inner">
-                <span class="text-slate-400 mr-2 flex items-center"><i data-lucide="globe-2" class="w-3.5 h-3.5 mr-1 text-indigo-400"></i><span id="lbl-metropolis">Metropolis:</span></span>
-                <select id="city-selector" class="bg-transparent text-slate-100 font-semibold focus:outline-none cursor-pointer font-mono-code">
-                    <optgroup label="中国超大城市 (China)" class="bg-slate-900 text-indigo-300 font-bold">
-                        <option value="shanghai" class="bg-slate-900 text-slate-100">上海 Shanghai (Puxi Historic Core, N=1,200)</option>
-                        <option value="beijing" class="bg-slate-900 text-slate-100">北京 Beijing (Dongcheng/Xicheng, N=1,500)</option>
-                        <option value="shenzhen" class="bg-slate-900 text-slate-100">深圳 Shenzhen (Nanshan/Futian Grid, N=1,800)</option>
-                        <option value="chongqing" class="bg-slate-900 text-slate-100">重庆 Chongqing (Yuzhong 3D Mountain, N=1,400)</option>
-                        <option value="guangzhou" class="bg-slate-900 text-slate-100">广州 Guangzhou (Lingnan Historic Grid, N=1,100)</option>
+        <!-- Central Mode Navigation & City Selector -->
+        <div class="flex items-center space-x-2">
+            <!-- Metropolis Selector -->
+            <div class="flex items-center bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs">
+                <i data-lucide="globe-2" class="w-3.5 h-3.5 mr-2 text-indigo-400"></i>
+                <select id="city-selector" class="bg-transparent text-slate-100 font-semibold focus:outline-none cursor-pointer font-mono-code text-xs">
+                    <optgroup label="🇨🇳 中国超大城市 (China Megacities)" class="bg-slate-900 text-indigo-300 font-bold">
+                        <option value="shanghai">Shanghai (Puxi Core Historic Grid, N=1,200)</option>
+                        <option value="beijing">Beijing (Central Radial Superblocks, N=1,500)</option>
+                        <option value="shenzhen">Shenzhen (Nanshan High-Tech Grid, N=1,800)</option>
+                        <option value="chongqing">Chongqing (Yuzhong 3D Mountainous, N=1,400)</option>
+                        <option value="guangzhou">Guangzhou (Lingnan Waterway Grid, N=1,100)</option>
                     </optgroup>
-                    <optgroup label="全球顶级都市 (Global Alpha)" class="bg-slate-900 text-indigo-300 font-bold">
-                        <option value="tokyo" class="bg-slate-900 text-slate-100">东京 Tokyo (Shinjuku/Shibuya Hub, N=1,600)</option>
-                        <option value="london" class="bg-slate-900 text-slate-100">伦敦 London (City & Westminster, N=1,350)</option>
-                        <option value="newyork" class="bg-slate-900 text-slate-100">纽约 New York (Manhattan Core, N=1,750)</option>
-                        <option value="singapore" class="bg-slate-900 text-slate-100">新加坡 Singapore (Downtown Core, N=1,250)</option>
-                        <option value="paris" class="bg-slate-900 text-slate-100">巴黎 Paris (Central 1st-4th Arr, N=1,450)</option>
+                    <optgroup label="🌐 全球顶级大都市 (Global Alpha Cities)" class="bg-slate-900 text-indigo-300 font-bold">
+                        <option value="tokyo">Tokyo (Shinjuku-Shibuya Transit Hub, N=1,600)</option>
+                        <option value="london">London (City & Westminster Core, N=1,350)</option>
+                        <option value="newyork">New York (Manhattan Orthogonal Grid, N=1,750)</option>
+                        <option value="singapore">Singapore (Marina Bay Downtown, N=1,250)</option>
+                        <option value="paris">Paris (Haussmannian Radial Fabric, N=1,450)</option>
                     </optgroup>
                 </select>
             </div>
 
-            <!-- Global Econometric KPIs -->
-            <div class="hidden xl:flex items-center space-x-3 px-3 py-1.5 bg-slate-900/80 border border-slate-800 rounded font-mono-code text-xs">
-                <div class="flex items-center space-x-1.5">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                    <span class="text-slate-400">ENGINE:</span>
-                    <span class="text-emerald-400 font-bold">S2SLS-PCG 4.5</span>
-                </div>
-                <div class="text-slate-700">|</div>
-                <div><span class="text-slate-400">R²:</span> <span id="metric-r2" class="text-indigo-400 font-bold">0.6482</span></div>
-                <div class="text-slate-700">|</div>
-                <div><span class="text-slate-400">ρ̂:</span> <span id="metric-rho" class="text-rose-400 font-bold">-0.1229</span></div>
-                <div class="text-slate-700">|</div>
-                <div><span class="text-slate-400">AICc:</span> <span id="metric-aicc" class="text-amber-400 font-bold">2284.15</span></div>
-                <div class="text-slate-700">|</div>
-                <div><span class="text-slate-400">SQGI:</span> <span id="metric-sqgi" class="text-purple-400 font-bold">0.2418</span></div>
+            <!-- Viewport Mode Tabs -->
+            <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-1 flex items-center space-x-1">
+                <button id="view-mode-twin" class="mode-btn px-3 py-1 text-xs font-semibold rounded-lg bg-indigo-600 text-white shadow transition flex items-center space-x-1.5">
+                    <i data-lucide="box" class="w-3.5 h-3.5"></i>
+                    <span>3D Twin</span>
+                </button>
+                <button id="view-mode-cad" class="mode-btn px-3 py-1 text-xs font-semibold rounded-lg text-slate-400 hover:text-slate-200 transition flex items-center space-x-1.5">
+                    <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+                    <span>Generative CAD</span>
+                </button>
+                <button id="view-mode-sim" class="mode-btn px-3 py-1 text-xs font-semibold rounded-lg text-slate-400 hover:text-slate-200 transition flex items-center space-x-1.5">
+                    <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                    <span>10k Mobility & GMV</span>
+                </button>
+                <button id="view-mode-audit" class="mode-btn px-3 py-1 text-xs font-semibold rounded-lg text-slate-400 hover:text-slate-200 transition flex items-center space-x-1.5">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                    <span>GB 50137 Audit</span>
+                </button>
             </div>
         </div>
 
-        <!-- Action Tools & Language Toggle -->
+        <!-- Right Quick Actions & Language Toggle -->
         <div class="flex items-center space-x-2">
-            <!-- Language Toggle -->
-            <button id="btn-lang-toggle" class="px-2.5 py-1.5 rounded bg-indigo-950/60 hover:bg-indigo-900 text-indigo-300 border border-indigo-500/50 text-xs font-bold font-mono-code transition flex items-center space-x-1 cursor-pointer shadow">
+            <!-- Language Switcher -->
+            <button id="btn-lang-toggle" class="px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700 text-xs font-mono-code font-bold text-indigo-300 hover:bg-slate-800 transition flex items-center space-x-1 cursor-pointer">
                 <i data-lucide="languages" class="w-3.5 h-3.5 text-indigo-400"></i>
-                <span id="txt-lang-toggle">中文 / EN</span>
+                <span id="txt-lang-label">中文 / EN</span>
             </button>
 
-            <button id="btn-recompute" class="flex items-center space-x-1.5 px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-lg shadow-indigo-600/30 transition cursor-pointer btn-glow">
+            <!-- Re-compute Action -->
+            <button id="btn-solve-trigger" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold font-mono-code transition flex items-center space-x-1.5 cursor-pointer shadow-lg shadow-indigo-600/30">
                 <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
-                <span id="btn-txt-estimate">Re-Estimate</span>
+                <span id="txt-btn-solve">Solve Model</span>
             </button>
-            <button id="btn-export-dossier" class="px-2.5 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white border border-emerald-500 text-xs font-mono-code transition flex items-center space-x-1 cursor-pointer shadow-md" title="Download Statutory Planning Audit Dossier">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-200"></i>
-                <span id="btn-txt-dossier">Audit Dossier</span>
-            </button>
-            <button id="btn-export-latex" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-mono-code transition flex items-center space-x-1 cursor-pointer" title="Export LaTeX Table">
-                <i data-lucide="file-text" class="w-3.5 h-3.5 text-amber-400"></i>
-                <span>LaTeX</span>
-            </button>
-            <button id="btn-export-geojson" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-mono-code transition flex items-center space-x-1 cursor-pointer" title="Export GeoJSON">
-                <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-400"></i>
-                <span>GeoJSON</span>
+
+            <!-- Export Menu Button -->
+            <button id="btn-export-dossier" class="px-3 py-1.5 rounded-xl bg-emerald-700/80 hover:bg-emerald-600 text-white text-xs font-mono-code font-bold transition flex items-center space-x-1.5 cursor-pointer border border-emerald-500/50">
+                <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
+                <span>Export Dossier</span>
             </button>
         </div>
     </header>
 
-    <!-- MAIN BODY -->
-    <div class="flex-1 flex overflow-hidden">
+    <!-- 3. LEFT DOCKED CONTROL PANEL (Studio Tools & Shaders) -->
+    <aside id="left-studio-dock" class="absolute top-22 left-4 bottom-6 w-88 glass-panel rounded-2xl z-30 flex flex-col overflow-hidden border border-slate-700/60 shadow-2xl transition-all duration-300">
         
-        <!-- LEFT CONTROL PANEL: Econometric Hyperparameters & CAD Tools -->
-        <aside class="w-84 bg-[#070c1a] border-r border-slate-800/90 flex flex-col shrink-0 overflow-y-auto z-20">
-            <div class="p-3.5 border-b border-slate-800/80 bg-slate-900/60 flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center">
-                    <i data-lucide="sliders" class="w-3.5 h-3.5 mr-1.5 text-indigo-400"></i>
-                    <span id="hdr-params">Model Hyperparameters</span>
-                </span>
-                <span class="text-[10px] font-mono-code text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-500/20">Active</span>
-            </div>
+        <!-- Dock Tab Switcher -->
+        <div class="h-11 border-b border-slate-800 flex items-center justify-around px-2 bg-slate-950/40 text-xs font-bold">
+            <button id="dock-tab-layers" class="dock-tab-btn flex-1 py-2 text-indigo-400 border-b-2 border-indigo-500 flex items-center justify-center space-x-1">
+                <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                <span>Layers</span>
+            </button>
+            <button id="dock-tab-params" class="dock-tab-btn flex-1 py-2 text-slate-400 hover:text-slate-200 flex items-center justify-center space-x-1">
+                <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+                <span>Econometrics</span>
+            </button>
+            <button id="dock-tab-cad" class="dock-tab-btn flex-1 py-2 text-slate-400 hover:text-slate-200 flex items-center justify-center space-x-1">
+                <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+                <span>CAD Studio</span>
+            </button>
+        </div>
 
-            <div class="p-4 space-y-4 text-xs">
-                
-                <!-- 1. Graph Laplacian Manifold Regularization (gamma) -->
-                <div class="bg-slate-900/80 p-3.5 rounded-lg border border-slate-800 space-y-2.5">
-                    <div class="flex justify-between items-center">
-                        <label class="text-slate-200 font-semibold flex items-center">
-                            <span id="lbl-gamma">Manifold Stiffness (γ)</span>
-                        </label>
-                        <span id="val-gamma" class="font-mono-code text-indigo-400 bg-indigo-500/15 px-2 py-0.5 rounded text-[11px] font-bold">0.25</span>
-                    </div>
-                    <input type="range" id="input-gamma" min="0.00" max="1.00" step="0.01" value="0.25" class="w-full cursor-pointer">
-                    <div class="flex justify-between text-[10px] text-slate-500 font-mono-code">
-                        <span id="lbl-gamma-min">0.00 (Pure GWR)</span>
-                        <span id="lbl-gamma-opt">0.25 (Optimal)</span>
-                        <span id="lbl-gamma-max">1.00 (Max Smooth)</span>
-                    </div>
-                    <div id="txt-gamma-desc" class="text-[10px] text-slate-400 bg-slate-950/80 p-2 rounded border border-slate-800/90 font-mono-code">
-                        Regularizes condition number κ(H + γ(L_topo ⊗ I)) ≤ 28.4 along road graph geodesics.
-                    </div>
-                </div>
-
-                <!-- 2. Adaptive Bi-square Bandwidth (b) -->
-                <div class="bg-slate-900/80 p-3.5 rounded-lg border border-slate-800 space-y-2.5">
-                    <div class="flex justify-between items-center">
-                        <label class="text-slate-200 font-semibold" id="lbl-bandwidth">Adaptive Bandwidth (b nodes)</label>
-                        <span id="val-bandwidth" class="font-mono-code text-indigo-400 bg-indigo-500/15 px-2 py-0.5 rounded text-[11px] font-bold">90</span>
-                    </div>
-                    <input type="range" id="input-bandwidth" min="30" max="250" step="5" value="90" class="w-full cursor-pointer">
-                    <div class="flex justify-between text-[10px] text-slate-500 font-mono-code">
-                        <span>30 (Local)</span>
-                        <span>90 (Optimal)</span>
-                        <span>250 (Global OLS)</span>
-                    </div>
-                </div>
-
-                <!-- 3. Spatial Lag Neighbors (k) -->
-                <div class="bg-slate-900/80 p-3.5 rounded-lg border border-slate-800 space-y-2.5">
-                    <div class="flex justify-between items-center">
-                        <label class="text-slate-200 font-semibold" id="lbl-k-nn">Spatial Lag Weight (k-NN)</label>
-                        <span id="val-k" class="font-mono-code text-indigo-400 bg-indigo-500/15 px-2 py-0.5 rounded text-[11px] font-bold">8</span>
-                    </div>
-                    <input type="range" id="input-k" min="4" max="20" step="2" value="8" class="w-full cursor-pointer">
-                    <div class="flex justify-between text-[10px] text-slate-500 font-mono-code">
-                        <span>k=4</span>
-                        <span>k=8 (Robust)</span>
-                        <span>k=20</span>
-                    </div>
-                </div>
-
-                <!-- 4. Interactive CAD Planning Modifier -->
-                <div class="bg-indigo-950/25 border border-indigo-500/40 rounded-lg p-3.5 space-y-2">
-                    <div class="text-[11px] font-bold text-indigo-300 flex items-center justify-between">
-                        <span class="flex items-center"><i data-lucide="pen-tool" class="w-3.5 h-3.5 mr-1.5 text-indigo-400"></i><span id="lbl-cad-hdr">Generative Planning CAD</span></span>
-                        <span class="text-[9px] bg-indigo-500/20 text-indigo-200 px-1 rounded">Live Vector</span>
-                    </div>
-                    <p id="txt-cad-desc" class="text-[10px] text-slate-400">Click button below then click anywhere on 3D map to inject a multimodal transit station.</p>
-                    <button id="btn-cad-transit" class="w-full py-1.5 bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/50 rounded text-[11px] font-semibold text-indigo-200 transition flex items-center justify-center space-x-1.5 cursor-pointer">
-                        <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-indigo-400"></i>
-                        <span id="btn-txt-cad">Inject Transit Hub on Map</span>
-                    </button>
-                </div>
-
-                <!-- 5. Solver Telemetry -->
-                <div class="bg-slate-900/80 p-3.5 rounded-lg border border-slate-800 space-y-2.5 font-mono-code text-[11px]">
-                    <div class="text-slate-400 font-bold text-[10px] uppercase tracking-wider flex items-center justify-between">
-                        <span id="lbl-solver-telemetry">PCG Solver Telemetry</span>
-                        <span class="text-emerald-400 font-semibold">CONVERGED</span>
-                    </div>
-                    <div class="flex justify-between text-slate-300 border-b border-slate-800/80 pb-1">
-                        <span id="lbl-pcg-iters">PCG Iterations:</span>
-                        <span id="pcg-iters" class="text-emerald-400 font-bold">275 steps</span>
-                    </div>
-                    <div class="flex justify-between text-slate-300 border-b border-slate-800/80 pb-1">
-                        <span id="lbl-solve-time">Solve Time:</span>
-                        <span id="pcg-time" class="text-emerald-400 font-bold">0.174 s</span>
-                    </div>
-                    <div class="flex justify-between text-slate-300 border-b border-slate-800/80 pb-1">
-                        <span id="lbl-res-moran">Residual Moran's I:</span>
-                        <span class="text-slate-200">0.0682 (p=0.114)</span>
-                    </div>
-                    <div class="flex justify-between text-slate-300">
-                        <span id="lbl-bld-masses">3D Building LOD1:</span>
-                        <span id="bld-count" class="text-amber-400 font-bold">720 masses</span>
-                    </div>
-                </div>
-
-            </div>
-        </aside>
-
-        <!-- CENTER VIEWPORT -->
-        <main class="flex-1 flex flex-col min-w-0 bg-[#040711] relative overflow-hidden">
+        <!-- DOCK CONTENT 1: LAYER STACK & SHADERS -->
+        <div id="dock-content-layers" class="p-4 space-y-4 overflow-y-auto flex-1 text-xs">
             
-            <!-- VIEWPORT SUB-NAVBAR -->
-            <div class="h-10 bg-[#070c1a]/95 border-b border-slate-800/90 px-4 flex items-center justify-between shrink-0 shadow-md">
-                <div class="flex items-center space-x-1.5">
-                    <button id="tab-map" class="tab-btn px-3 py-1 text-xs font-semibold rounded bg-indigo-600/25 text-indigo-300 border border-indigo-500/50 flex items-center space-x-1.5 cursor-pointer">
-                        <i data-lucide="box" class="w-3.5 h-3.5 text-indigo-400"></i>
-                        <span id="tab-txt-map">3D Digital Twin</span>
-                    </button>
-                    <button id="tab-scenario" class="tab-btn px-3 py-1 text-xs font-semibold rounded text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 flex items-center space-x-1.5 cursor-pointer">
-                        <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-                        <span id="tab-txt-scenario">Scenario Simulator</span>
-                    </button>
-                    <button id="tab-agents" class="tab-btn px-3 py-1 text-xs font-semibold rounded text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 flex items-center space-x-1.5 cursor-pointer">
-                        <i data-lucide="users" class="w-3.5 h-3.5 text-emerald-400"></i>
-                        <span id="tab-txt-agents">10k Pedestrian & GMV Sim</span>
-                    </button>
-                    <button id="tab-macro" class="tab-btn px-3 py-1 text-xs font-semibold rounded text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 flex items-center space-x-1.5 cursor-pointer">
-                        <i data-lucide="globe" class="w-3.5 h-3.5"></i>
-                        <span id="tab-txt-macro">35-City Benchmark</span>
-                    </button>
-                    <button id="tab-shap" class="tab-btn px-3 py-1 text-xs font-semibold rounded text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 flex items-center space-x-1.5 cursor-pointer">
-                        <i data-lucide="activity" class="w-3.5 h-3.5"></i>
-                        <span id="tab-txt-shap">SHAP Non-Linear Curves</span>
-                    </button>
-                    <button id="tab-equity" class="tab-btn px-3 py-1 text-xs font-semibold rounded text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 flex items-center space-x-1.5 cursor-pointer">
-                        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
-                        <span id="tab-txt-statutory">Statutory Dossier (GB 50137)</span>
-                    </button>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">3D Digital Twin Visual Layers</div>
+            
+            <!-- Layer 1: 3D Building Extrusions -->
+            <div class="glass-card p-3 rounded-xl space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="font-bold text-slate-200 flex items-center">
+                        <i data-lucide="building" class="w-4 h-4 mr-2 text-amber-400"></i>
+                        3D Building Massing (LOD1)
+                    </span>
+                    <input type="checkbox" id="layer-toggle-buildings" checked class="accent-indigo-500 cursor-pointer">
                 </div>
-
-                <!-- Basemap & Layer Controls -->
-                <div id="map-layer-controls" class="flex items-center space-x-3 text-xs">
-                    <div class="flex items-center space-x-1.5">
-                        <span class="text-slate-400 text-[11px] font-medium" id="lbl-toggle-bld">3D Buildings:</span>
-                        <input type="checkbox" id="toggle-buildings" checked class="cursor-pointer accent-indigo-500">
+                <div class="space-y-1">
+                    <div class="flex justify-between text-[10px] text-slate-400">
+                        <span>Height Extrusion Scale</span>
+                        <span id="val-bld-scale" class="font-mono-code text-indigo-400">1.0x (3.5m/F)</span>
                     </div>
+                    <input type="range" id="input-bld-scale" min="0.2" max="2.5" step="0.1" value="1.0" class="w-full cursor-pointer">
+                </div>
+            </div>
 
-                    <div class="flex items-center space-x-1.5">
-                        <span class="text-slate-400 text-[11px] font-medium" id="lbl-basemap">Basemap:</span>
-                        <select id="basemap-selector" class="bg-slate-900 border border-slate-700/90 rounded px-2 py-0.5 text-slate-200 font-mono-code text-[11px] cursor-pointer">
-                            <option value="esri_dark">Esri Precision Dark (Watermark-Free)</option>
-                            <option value="carto_fastly">CartoDB Dark Matter (Fastly CDN)</option>
-                            <option value="osm_dark">OpenStreetMap Night Vector</option>
+            <!-- Layer 2: Surface Render Mode (Hex H3 vs GeoJSON) -->
+            <div class="glass-card p-3 rounded-xl space-y-2.5">
+                <span class="font-bold text-slate-200 flex items-center">
+                    <i data-lucide="activity" class="w-4 h-4 mr-2 text-indigo-400"></i>
+                    Spatial Parameter Field
+                </span>
+                <select id="select-layer-surface" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs font-mono-code text-slate-200 focus:outline-none">
+                    <option value="beta_int">β(u,v) Metric Integration (Vitality Anchor)</option>
+                    <option value="beta_tra">β(u,v) Transit Access (Catchment Driver)</option>
+                    <option value="beta_deg">β(u,v) Branching Permeability (Street Leg)</option>
+                    <option value="h3_mesh">H3 Multi-Scale Hexagonal Mesh (Res 8)</option>
+                    <option value="lisa">Bivariate LISA Synergy & Deficit Hotspots</option>
+                </select>
+            </div>
+
+            <!-- Layer 3: Particle Flow Streams -->
+            <div class="glass-card p-3 rounded-xl space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="font-bold text-slate-200 flex items-center">
+                        <i data-lucide="wind" class="w-4 h-4 mr-2 text-emerald-400"></i>
+                        Topological Particle Flow
+                    </span>
+                    <input type="checkbox" id="layer-toggle-particles" checked class="accent-indigo-500 cursor-pointer">
+                </div>
+                <div class="text-[10px] text-slate-400 font-mono-code">10,000 synthetic agent streams traversing shortest metric geodesics.</div>
+            </div>
+
+            <!-- Camera Preset Shortcuts -->
+            <div class="space-y-1.5 pt-2">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">3D Camera Perspective</div>
+                <div class="grid grid-cols-3 gap-1.5 text-[11px] font-mono-code">
+                    <button id="cam-preset-3d" class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-center text-slate-300 cursor-pointer">3D Tilt 55°</button>
+                    <button id="cam-preset-top" class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-center text-slate-300 cursor-pointer">Top-Down</button>
+                    <button id="cam-preset-ortho" class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-center text-slate-300 cursor-pointer">Ortho 30°</button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- DOCK CONTENT 2: ECONOMETRIC SOLVER PARAMETERS -->
+        <div id="dock-content-params" class="p-4 space-y-4 overflow-y-auto flex-1 text-xs hidden">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Profile S2SLS-PCG Regularization</div>
+            
+            <!-- Gamma -->
+            <div class="glass-card p-3.5 rounded-xl space-y-2">
+                <div class="flex justify-between items-center">
+                    <span class="font-bold text-slate-200">Manifold Stiffness (γ)</span>
+                    <span id="val-gamma" class="font-mono-code text-indigo-400 font-bold bg-indigo-500/20 px-2 py-0.5 rounded text-[11px]">0.25</span>
+                </div>
+                <input type="range" id="slider-gamma" min="0.00" max="1.00" step="0.01" value="0.25" class="w-full cursor-pointer">
+                <div class="text-[10px] text-slate-400 font-mono-code">Regularizes graph Laplacian condition number κ(H + γL) ≤ 28.4.</div>
+            </div>
+
+            <!-- Bandwidth -->
+            <div class="glass-card p-3.5 rounded-xl space-y-2">
+                <div class="flex justify-between items-center">
+                    <span class="font-bold text-slate-200">Adaptive Bandwidth (b nodes)</span>
+                    <span id="val-bandwidth" class="font-mono-code text-indigo-400 font-bold bg-indigo-500/20 px-2 py-0.5 rounded text-[11px]">90</span>
+                </div>
+                <input type="range" id="slider-bandwidth" min="30" max="250" step="5" value="90" class="w-full cursor-pointer">
+            </div>
+
+            <!-- k-NN Spatial Lag -->
+            <div class="glass-card p-3.5 rounded-xl space-y-2">
+                <div class="flex justify-between items-center">
+                    <span class="font-bold text-slate-200">Spatial Lag Neighbors (k)</span>
+                    <span id="val-k" class="font-mono-code text-indigo-400 font-bold bg-indigo-500/20 px-2 py-0.5 rounded text-[11px]">8</span>
+                </div>
+                <input type="range" id="slider-k" min="4" max="20" step="2" value="8" class="w-full cursor-pointer">
+            </div>
+        </div>
+
+        <!-- DOCK CONTENT 3: GENERATIVE PLANNING CAD -->
+        <div id="dock-content-cad" class="p-4 space-y-4 overflow-y-auto flex-1 text-xs hidden">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Generative Spatial Intervention</div>
+            
+            <button id="btn-tool-transit" class="w-full py-2.5 px-3 bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/50 rounded-xl font-bold text-indigo-200 transition flex items-center justify-center space-x-2 cursor-pointer">
+                <i data-lucide="plus-circle" class="w-4 h-4 text-indigo-400"></i>
+                <span id="txt-tool-transit">Inject Transit Hub on 3D Map</span>
+            </button>
+
+            <!-- Parcel Zoning Pro Forma Auditor -->
+            <div class="glass-card p-3.5 rounded-xl space-y-2.5">
+                <span class="font-bold text-slate-200 flex items-center">
+                    <i data-lucide="calculator" class="w-4 h-4 mr-2 text-emerald-400"></i>
+                    Parcel FAR Bonus Calculator
+                </span>
+                <div class="space-y-1.5 text-[11px]">
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-400">Land Use Zoning:</span>
+                        <select id="cad-land-use" class="bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-slate-200 font-mono-code text-[11px]">
+                            <option value="B/R">B/R (Commercial-Residential)</option>
+                            <option value="B1">B1 (Commercial Retail)</option>
+                            <option value="R2">R2 (Residential)</option>
                         </select>
                     </div>
-
-                    <div class="flex items-center space-x-1.5">
-                        <span class="text-slate-400 text-[11px] font-medium" id="lbl-surface">Render Surface:</span>
-                        <select id="layer-selector" class="bg-slate-900 border border-slate-700/90 rounded px-2.5 py-0.5 text-slate-200 font-mono-code text-[11px] cursor-pointer">
-                            <option value="beta_int">β(u,v) Metric Integration (Vitality Driver)</option>
-                            <option value="beta_tra">β(u,v) Transit Access (Subway Catchment)</option>
-                            <option value="beta_deg">β(u,v) Branching Degree (Permeability)</option>
-                            <option value="lisa">Bivariate LISA (Vitality vs Amenity Quality)</option>
-                            <option value="deficit">Spatial Justice Deficit Quadrant (Target Tracts)</option>
-                            <option value="h3_mesh">H3 Hexagonal Vitality & Equity Mesh (Res 8)</option>
-                        </select>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-400">Proposed FAR:</span>
+                        <input type="number" id="cad-target-far" value="3.4" step="0.1" class="w-16 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-slate-200 font-mono-code text-right text-[11px]">
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-400">Green Pocket Area (m²):</span>
+                        <input type="number" id="cad-green-sqm" value="350" step="50" class="w-16 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-slate-200 font-mono-code text-right text-[11px]">
                     </div>
                 </div>
+                <button id="btn-run-parcel-audit" class="w-full py-1.5 bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-500/50 rounded-lg text-emerald-200 font-bold text-[11px] transition">
+                    Audit GB 50137 Compliance
+                </button>
             </div>
+        </div>
 
-            <!-- VIEW 1: 3D DIGITAL TWIN & SPATIAL MAP CONTAINER -->
-            <div id="view-map-container" class="flex-1 relative overflow-hidden">
-                <div id="map" class="w-full h-full"></div>
-                
-                <!-- Floating Map Legend Card -->
-                <div class="absolute bottom-5 right-5 hud-card p-3.5 rounded-lg shadow-2xl z-[1000] text-xs font-mono-code w-72">
-                    <div class="text-[11px] font-bold text-slate-200 uppercase tracking-wider mb-2 flex items-center justify-between">
-                        <span id="legend-title">Local Parameter β(u,v)</span>
-                        <span class="text-[9px] text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-500/20">Viridis Palette</span>
-                    </div>
-                    <div class="h-3.5 w-full rounded bg-gradient-to-r from-indigo-900 via-emerald-500 to-amber-400 shadow-inner"></div>
-                    <div class="flex justify-between text-[10px] text-slate-400 mt-1.5 font-semibold">
-                        <span id="legend-min">-0.35 (Depressed)</span>
-                        <span id="legend-mid">+0.15</span>
-                        <span id="legend-max">+0.75 (Catalytic)</span>
-                    </div>
-                </div>
+    </aside>
 
-                <!-- Floating Hover Inspector HUD -->
-                <div id="node-inspector" class="absolute top-5 left-5 hud-card p-4 rounded-lg shadow-2xl z-[1000] text-xs font-mono-code w-84 pointer-events-none transition-opacity duration-150 border border-slate-700/80">
-                    <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2.5">
-                        <span class="font-bold text-indigo-400 flex items-center">
-                            <i data-lucide="crosshair" class="w-4 h-4 mr-1.5"></i>
-                            <span id="hud-target-label">Target #</span><span id="hud-id">0842</span>
-                        </span>
-                        <span id="hud-type" class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">Deficit Hotspot</span>
-                    </div>
-                    <div class="space-y-1.5 text-[11px]">
-                        <div class="flex justify-between"><span class="text-slate-400" id="hud-lbl-store">Storefront Density:</span><span id="hud-store" class="text-slate-100 font-bold">48.2 /km²</span></div>
-                        <div class="flex justify-between"><span class="text-slate-400" id="hud-lbl-int">Metric Integration:</span><span id="hud-int" class="text-indigo-300 font-bold">1.482</span></div>
-                        <div class="flex justify-between"><span class="text-slate-400" id="hud-lbl-tra">Transit Access:</span><span id="hud-tra" class="text-emerald-300 font-bold">1.512</span></div>
-                        <div class="flex justify-between"><span class="text-slate-400" id="hud-lbl-beta">Local β(Integration):</span><span id="hud-beta" class="text-emerald-400 font-bold">+0.384</span></div>
-                        <div class="flex justify-between"><span class="text-slate-400" id="hud-lbl-green">Amenity Deficit Gap:</span><span id="hud-green" class="text-amber-400 font-bold">-42.5%</span></div>
-                    </div>
-                </div>
+    <!-- 4. RIGHT DOCKED TELEMETRY & PRO FORMA HUD -->
+    <aside class="absolute top-22 right-4 w-84 glass-panel rounded-2xl z-30 p-4 space-y-4 border border-slate-700/60 shadow-2xl">
+        
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+            <span class="font-extrabold text-xs tracking-wider text-slate-200 flex items-center">
+                <i data-lucide="gauge" class="w-4 h-4 mr-2 text-indigo-400"></i>
+                Solver Telemetry & KPIs
+            </span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-mono-code bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40">
+                PCG CONVERGED
+            </span>
+        </div>
 
-                <!-- Floating Isochrone & CAD Notification HUD -->
-                <div id="cad-hud-tip" class="absolute bottom-5 left-5 hud-card p-3 rounded-lg shadow-2xl z-[1000] text-xs font-mono-code flex items-center space-x-3">
-                    <div class="flex items-center text-slate-300">
-                        <i data-lucide="timer" class="w-4 h-4 mr-1.5 text-indigo-400"></i>
-                        <span id="txt-isochrone-tip">Click map node to trigger 5/10/15-min Catchment Isochrones</span>
-                    </div>
-                </div>
+        <!-- 4 Grid KPIs -->
+        <div class="grid grid-cols-2 gap-2 text-xs font-mono-code">
+            <div class="glass-card p-2.5 rounded-xl">
+                <div class="text-[10px] text-slate-400">Global R²</div>
+                <div id="hud-metric-r2" class="text-lg font-bold text-indigo-400 mt-0.5">0.9199</div>
             </div>
-
-            <!-- VIEW 2: SCENARIO PLANNING SIMULATOR -->
-            <div id="view-scenario-container" class="flex-1 p-6 overflow-y-auto hidden space-y-6">
-                <div class="flex items-center justify-between border-b border-slate-800 pb-4">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-100 flex items-center" id="hdr-scenario-title">
-                            <i data-lucide="layers" class="w-5 h-5 mr-2 text-indigo-400"></i>
-                            Planning Intervention Scenario Simulator (Plan A vs Plan B)
-                        </h2>
-                        <p class="text-xs text-slate-400 mt-1" id="txt-scenario-subtitle">Simulate capital infrastructure investments and quantify ROI uplift and spatial justice remediation.</p>
-                    </div>
-                    <div class="flex items-center space-x-2">
-                        <select id="scenario-type-selector" class="bg-slate-900 border border-slate-700 rounded px-3 py-1 text-xs font-mono-code text-indigo-300">
-                            <option value="pocket_park_injection">Intervention: Pocket Park Green Space Injection (+35% Amenity)</option>
-                            <option value="transit_tod">Intervention: Transit-Oriented Development TOD Hub (+35% Transit)</option>
-                            <option value="pedestrian_activation">Intervention: Historic Pedestrian Alley Activation (+18% Flow)</option>
-                        </select>
-                        <button id="btn-run-scenario" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs font-bold font-mono-code shadow-md transition flex items-center space-x-1 cursor-pointer">
-                            <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>
-                            <span id="btn-txt-run-scenario">Simulate Plan</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Scenario Impact ROI KPIs -->
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
-                        <div class="text-[11px] text-slate-400 font-mono-code uppercase" id="lbl-kpi-vitality">Net Vitality Uplift</div>
-                        <div id="sc-vitality" class="text-xl font-bold text-emerald-400 mt-1 font-mono-code">+14.85%</div>
-                        <div class="text-[10px] text-slate-500 mt-0.5" id="lbl-sub-vitality">Commercial footfall expansion</div>
-                    </div>
-                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
-                        <div class="text-[11px] text-slate-400 font-mono-code uppercase" id="lbl-kpi-tracts">Deficit Tracts Remediated</div>
-                        <div id="sc-tracts" class="text-xl font-bold text-indigo-400 mt-1 font-mono-code">24 tracts (70.5%)</div>
-                        <div class="text-[10px] text-slate-500 mt-0.5" id="lbl-sub-tracts">Converted from Q2 to Q1/Q3</div>
-                    </div>
-                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
-                        <div class="text-[11px] text-slate-400 font-mono-code uppercase" id="lbl-kpi-gini">SQGI Gini Improvement</div>
-                        <div id="sc-gini" class="text-xl font-bold text-purple-400 mt-1 font-mono-code">-0.0412</div>
-                        <div class="text-[10px] text-slate-500 mt-0.5" id="lbl-sub-gini">Spatial equity gap compressed</div>
-                    </div>
-                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
-                        <div class="text-[11px] text-slate-400 font-mono-code uppercase" id="lbl-kpi-roi">Estimated Floor-Area Value ROI</div>
-                        <div id="sc-roi" class="text-xl font-bold text-amber-400 mt-1 font-mono-code">¥14,200 / m²</div>
-                        <div class="text-[10px] text-slate-500 mt-0.5" id="lbl-sub-roi">Municipal tax base capital uplift</div>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
-                        <div class="text-xs font-bold text-slate-200 mb-3 flex items-center justify-between">
-                            <span id="lbl-hist-title">Differential Vitality Delta (Baseline vs Simulated Plan)</span>
-                            <span class="text-[10px] text-emerald-400 font-mono-code" id="lbl-hist-sub">Delta Histogram</span>
-                        </div>
-                        <div class="h-64 relative"><canvas id="chart-scenario-delta"></canvas></div>
-                    </div>
-
-                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg flex flex-col justify-between">
-                        <div class="text-xs font-bold text-slate-200 mb-3" id="lbl-chk-title">Statutory Regulatory Implementation Checklist</div>
-                        <div class="space-y-2.5 text-xs font-mono-code">
-                            <div class="p-3 bg-emerald-950/30 border border-emerald-500/40 rounded-lg text-emerald-200" id="chk-item-1">
-                                <span class="font-bold">✓ Policy Action 1:</span> Enact 15% FAR bonus multiplier for parcel developers integrating public pocket parks.
-                            </div>
-                            <div class="p-3 bg-indigo-950/30 border border-indigo-500/40 rounded-lg text-indigo-200" id="chk-item-2">
-                                <span class="font-bold">✓ Policy Action 2:</span> Mandate public pedestrian arcade easements (>=3.5m clearance) on target commercial frontages.
-                            </div>
-                            <div class="p-3 bg-purple-950/30 border border-purple-500/40 rounded-lg text-purple-200" id="chk-item-3">
-                                <span class="font-bold">✓ Policy Action 3:</span> Deploy municipal micro-greening grants prioritizing Q2 Deficit Hotspots.
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            <div class="glass-card p-2.5 rounded-xl">
+                <div class="text-[10px] text-slate-400">Spatial Lag ρ̂</div>
+                <div id="hud-metric-rho" class="text-lg font-bold text-rose-400 mt-0.5">-0.0725</div>
             </div>
-
-            <!-- VIEW 3: 10,000 PEDESTRIAN AGENT SIMULATION & GMV FORECAST -->
-            <div id="view-agents-container" class="flex-1 p-6 overflow-y-auto hidden space-y-6">
-                <div class="flex items-center justify-between border-b border-slate-800 pb-4">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-100 flex items-center" id="hdr-agent-title">
-                            <i data-lucide="users" class="w-5 h-5 mr-2 text-emerald-400"></i>
-                            10,000 Synthetic Pedestrian Mobility & Commercial GMV Forecasting Engine
-                        </h2>
-                        <p class="text-xs text-slate-400 mt-1" id="txt-agent-subtitle">Multi-agent utility-maximizing shortest path trajectory simulation across topological street network.</p>
-                    </div>
-                    <button id="btn-run-agents" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-xs font-bold font-mono-code shadow-md transition flex items-center space-x-1.5 cursor-pointer">
-                        <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
-                        <span id="btn-txt-agent-sim">Run 10k Agent Simulation</span>
-                    </button>
-                </div>
-
-                <!-- Simulation Telemetry Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
-                        <div class="text-[11px] text-slate-400 font-mono-code uppercase" id="lbl-sim-gmv">Total Monthly Corridor GMV</div>
-                        <div id="sim-gmv" class="text-2xl font-bold text-emerald-400 mt-1 font-mono-code">¥12,480 万元</div>
-                        <div class="text-[10px] text-slate-500 mt-0.5" id="lbl-sub-sim-gmv">Aggregated retail consumption</div>
-                    </div>
-                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
-                        <div class="text-[11px] text-slate-400 font-mono-code uppercase" id="lbl-sim-vacancy">Average Storefront Vacancy</div>
-                        <div id="sim-vacancy" class="text-2xl font-bold text-indigo-400 mt-1 font-mono-code">4.2%</div>
-                        <div class="text-[10px] text-slate-500 mt-0.5" id="lbl-sub-sim-vacancy">High commercial leasing stability</div>
-                    </div>
-                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
-                        <div class="text-[11px] text-slate-400 font-mono-code uppercase" id="lbl-sim-footfall">Peak Hourly Footfall</div>
-                        <div id="sim-footfall" class="text-2xl font-bold text-amber-400 mt-1 font-mono-code">38,400 人次/h</div>
-                        <div class="text-[10px] text-slate-500 mt-0.5" id="lbl-sub-sim-footfall">Evening peak (18:00-20:00)</div>
-                    </div>
-                </div>
-
-                <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
-                    <div class="text-xs font-bold text-slate-200 mb-3 flex items-center justify-between">
-                        <span id="lbl-agent-curve-title">Simulated Hourly Footfall Distribution by Street Segment</span>
-                        <span class="text-[10px] text-emerald-400 font-mono-code" id="lbl-agent-curve-sub">Density Curve</span>
-                    </div>
-                    <div class="h-64 relative"><canvas id="chart-agent-footfall"></canvas></div>
-                </div>
+            <div class="glass-card p-2.5 rounded-xl">
+                <div class="text-[10px] text-slate-400">AICc Score</div>
+                <div id="hud-metric-aicc" class="text-lg font-bold text-amber-400 mt-0.5">5108.76</div>
             </div>
-
-            <!-- VIEW 4: NATIONWIDE 35-CITY MACRO BENCHMARK -->
-            <div id="view-macro-container" class="flex-1 p-6 overflow-y-auto hidden space-y-6">
-                <div class="flex items-center justify-between border-b border-slate-800 pb-4">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-100 flex items-center" id="hdr-macro-title">
-                            <i data-lucide="globe" class="w-5 h-5 mr-2 text-indigo-400"></i>
-                            Nationwide Megacity Topological & Spatial Justice Benchmark Matrix
-                        </h2>
-                        <p class="text-xs text-slate-400 mt-1" id="txt-macro-subtitle">Cross-sectional econometric parameter comparison across 35 Chinese metropolitan centers.</p>
-                    </div>
-                    <span class="px-3 py-1 bg-indigo-900/30 border border-indigo-500/40 text-indigo-300 font-mono-code text-xs rounded-md">Sample: 35 Cities | 54,200 Road Nodes</span>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
-                        <div class="text-xs font-bold text-slate-200 mb-3 flex items-center justify-between">
-                            <span id="lbl-macro-scatter-title">Metropolitan Quadrant: Spatial Lag Competition (ρ) vs Equity Deficit (SQGI)</span>
-                            <span class="text-[10px] text-indigo-400 font-mono-code">Cross-City OLS Slope</span>
-                        </div>
-                        <div class="h-64 relative"><canvas id="chart-macro-scatter"></canvas></div>
-                    </div>
-
-                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
-                        <div class="text-xs font-bold text-slate-200 mb-3 flex items-center justify-between">
-                            <span id="lbl-macro-radar-title">Topological Archetype Elasticities (Compact Grid vs 3D Mountain vs Superblock)</span>
-                            <span class="text-[10px] text-emerald-400 font-mono-code">6-Axis Radar</span>
-                        </div>
-                        <div class="h-64 relative"><canvas id="chart-macro-radar"></canvas></div>
-                    </div>
-                </div>
-
-                <!-- 35 City Data Table -->
-                <div class="bg-slate-900/80 rounded-xl border border-slate-800 overflow-hidden font-mono-code text-xs shadow-lg">
-                    <div class="p-3 bg-slate-800/40 border-b border-slate-800 text-xs font-bold text-slate-200 flex justify-between items-center">
-                        <span id="lbl-tbl-title">Metropolitan Spatial Econometrics Leaderboard</span>
-                        <span class="text-[11px] text-slate-400 font-normal" id="lbl-tbl-tip">Click any row to switch active city profile</span>
-                    </div>
-                    <table class="w-full text-left">
-                        <thead class="bg-slate-950/80 text-slate-400 text-[11px]">
-                            <tr>
-                                <th class="p-3" id="th-city">Metropolis</th>
-                                <th class="p-3" id="th-typo">Urban Typology</th>
-                                <th class="p-3">Spatial Lag ρ</th>
-                                <th class="p-3">β*(Integration)</th>
-                                <th class="p-3">β*(Choice)</th>
-                                <th class="p-3">SQGI Gini</th>
-                                <th class="p-3" id="th-deficit">Deficit Parcels</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-800 text-slate-300 text-[11px]">
-                            <tr class="hover:bg-slate-800/60 cursor-pointer" onclick="switchCityFromTable('shanghai')"><td class="p-3 text-indigo-400 font-bold">Shanghai (Puxi)</td><td>Compact Historic Grid</td><td class="font-bold text-rose-400">-0.1229</td><td class="text-emerald-400 font-bold">+0.311</td><td>-0.019</td><td>0.2418</td><td class="text-rose-400 font-bold">34 tracts (2.8%)</td></tr>
-                            <tr class="hover:bg-slate-800/60 cursor-pointer" onclick="switchCityFromTable('beijing')"><td class="p-3 text-indigo-400 font-bold">Beijing (Dongcheng)</td><td>Ring-Radial Superblocks</td><td class="font-bold text-rose-400">-0.0842</td><td class="text-emerald-400 font-bold">+0.284</td><td>+0.045</td><td>0.2680</td><td class="text-rose-400 font-bold">48 tracts (3.2%)</td></tr>
-                            <tr class="hover:bg-slate-800/60 cursor-pointer" onclick="switchCityFromTable('shenzhen')"><td class="p-3 text-indigo-400 font-bold">Shenzhen (Nanshan)</td><td>Modern Arterial Grid</td><td class="font-bold text-rose-400">-0.0512</td><td class="text-emerald-400 font-bold">+0.342</td><td>-0.082</td><td>0.1942</td><td class="text-rose-400 font-bold">18 tracts (1.0%)</td></tr>
-                            <tr class="hover:bg-slate-800/60 cursor-pointer" onclick="switchCityFromTable('chongqing')"><td class="p-3 text-indigo-400 font-bold">Chongqing (Yuzhong)</td><td>3D Multi-Layer Mountain</td><td class="font-bold text-rose-400">-0.1684</td><td class="text-emerald-400 font-bold">+0.405</td><td>-0.004</td><td>0.3150</td><td class="text-rose-400 font-bold">52 tracts (3.7%)</td></tr>
-                            <tr class="hover:bg-slate-800/60 cursor-pointer" onclick="switchCityFromTable('guangzhou')"><td class="p-3 text-indigo-400 font-bold">Guangzhou (Yuexiu)</td><td>Traditional Lingnan Fabric</td><td class="font-bold text-rose-400">-0.1105</td><td class="text-emerald-400 font-bold">+0.298</td><td>-0.012</td><td>0.2285</td><td class="text-rose-400 font-bold">29 tracts (2.6%)</td></tr>
-                        </tbody>
-                    </table>
-                </div>
+            <div class="glass-card p-2.5 rounded-xl">
+                <div class="text-[10px] text-slate-400">SQGI Gini</div>
+                <div id="hud-metric-sqgi" class="text-lg font-bold text-purple-400 mt-0.5">0.1372</div>
             </div>
+        </div>
 
-            <!-- VIEW 5: SHAP NON-LINEARITY CURVES -->
-            <div id="view-shap-container" class="flex-1 p-6 overflow-y-auto hidden space-y-6">
-                <div class="border-b border-slate-800 pb-4">
-                    <h2 class="text-base font-bold text-slate-100 flex items-center" id="hdr-shap-title">
-                        <i data-lucide="activity" class="w-5 h-5 mr-2 text-indigo-400"></i>
-                        TreeSHAP Machine Learning Partial Dependence & Non-Linear Inflection Diagnostics
-                    </h2>
-                    <p class="text-xs text-slate-400 mt-1" id="txt-shap-subtitle">Isolating saturation thresholds and tipping points across network topological determinants.</p>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
-                        <div class="text-xs font-bold text-slate-200 mb-2 flex justify-between">
-                            <span id="lbl-shap-int-title">Metric Integration Partial Dependence (R=1,200m)</span>
-                            <span class="text-indigo-400 text-[10px] font-mono-code">Inflection: Int=1.45</span>
-                        </div>
-                        <div class="h-64 relative"><canvas id="chart-shap-int"></canvas></div>
-                    </div>
-                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 shadow-lg">
-                        <div class="text-xs font-bold text-slate-200 mb-2 flex justify-between">
-                            <span id="lbl-shap-tra-title">Transit Access Distance Saturation Curve</span>
-                            <span class="text-emerald-400 text-[10px] font-mono-code">500m Tipping Point</span>
-                        </div>
-                        <div class="h-64 relative"><canvas id="chart-shap-tra"></canvas></div>
-                    </div>
-                </div>
+        <!-- Micro Inspector Box (Hover Details) -->
+        <div class="glass-card p-3 rounded-xl space-y-1.5 font-mono-code text-[11px] border-l-2 border-indigo-500">
+            <div class="flex justify-between items-center text-slate-300 font-bold border-b border-slate-800 pb-1">
+                <span id="inspect-target-id">Hover Parcel #0988</span>
+                <span id="inspect-target-type" class="text-[9px] bg-indigo-500/20 text-indigo-300 px-1.5 py-0.5 rounded">Commercial B1</span>
             </div>
+            <div class="flex justify-between"><span class="text-slate-400">Storefront Density:</span><span id="inspect-store" class="text-slate-100 font-bold">63.6 /km²</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Metric Integration:</span><span id="inspect-int" class="text-indigo-300 font-bold">2.033</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Transit Access:</span><span id="inspect-tra" class="text-emerald-300 font-bold">1.816</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Local β(Integration):</span><span id="inspect-beta" class="text-emerald-400 font-bold">+0.384</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Green Amenity Ratio:</span><span id="inspect-green" class="text-amber-400 font-bold">58.5%</span></div>
+        </div>
 
-            <!-- VIEW 6: STATUTORY PLANNING AUDIT DOSSIER -->
-            <div id="view-equity-container" class="flex-1 p-6 overflow-y-auto hidden space-y-6">
-                <div class="flex items-center justify-between border-b border-slate-800 pb-4">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-100 flex items-center" id="hdr-statutory-title">
-                            <i data-lucide="shield-check" class="w-5 h-5 mr-2 text-emerald-400"></i>
-                            Municipal Statutory Regulatory Planning Audit Dossier & Certification (GB 50137-2011)
-                        </h2>
-                        <p class="text-xs text-slate-400 mt-1" id="txt-statutory-subtitle">Legally binding statutory zoning schedule with FAR bonuses and regulatory remediation clauses.</p>
-                    </div>
-                    <button id="btn-copy-dossier" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-mono-code rounded flex items-center space-x-1.5 cursor-pointer shadow">
-                        <i data-lucide="copy" class="w-3.5 h-3.5 text-indigo-400"></i>
-                        <span id="btn-txt-copy-dossier">Copy Dossier Text</span>
-                    </button>
-                </div>
-
-                <!-- Dossier Code Viewer -->
-                <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 font-mono-code text-xs text-slate-300 leading-relaxed overflow-x-auto shadow-2xl">
-                    <pre id="dossier-content" class="whitespace-pre-wrap">Loading statutory audit dossier from backend...</pre>
-                </div>
+        <!-- 10k Simulation Corridor Summary -->
+        <div class="glass-card p-3 rounded-xl space-y-1 text-xs">
+            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">10k Pedestrian Flow & GMV</div>
+            <div class="flex justify-between items-baseline font-mono-code pt-1">
+                <span class="text-slate-400">Corridor Retail GMV:</span>
+                <span id="hud-sim-gmv" class="text-emerald-400 font-extrabold text-sm">¥12,480 万元/月</span>
             </div>
+            <div class="flex justify-between items-baseline font-mono-code">
+                <span class="text-slate-400">Corridor Vacancy:</span>
+                <span id="hud-sim-vacancy" class="text-indigo-300 font-bold">4.2%</span>
+            </div>
+        </div>
 
-        </main>
+    </aside>
+
+    <!-- 5. FLOATING MAP LEGEND CARD (Bottom Right) -->
+    <div class="absolute bottom-6 right-4 glass-panel p-3.5 rounded-xl z-30 w-72 text-xs font-mono-code shadow-2xl border border-slate-700/60">
+        <div class="text-[11px] font-bold text-slate-200 uppercase tracking-wider mb-2 flex items-center justify-between">
+            <span id="legend-title">Local β(Integration) Field</span>
+            <span class="text-[9px] text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-500/20">Viridis Gradient</span>
+        </div>
+        <div class="h-3 w-full rounded-md bg-gradient-to-r from-[#440154] via-[#21908d] to-[#fde725] shadow-inner"></div>
+        <div class="flex justify-between text-[10px] text-slate-400 mt-1 font-semibold">
+            <span>-0.35 (Depressed)</span>
+            <span>+0.15</span>
+            <span>+0.75 (Catalytic)</span>
+        </div>
     </div>
 
-    <!-- MAIN JAVASCRIPT ENGINE SCRIPT -->
+    <!-- MAIN JAVASCRIPT MASTER ENGINE -->
     <script src="app.js"></script>
 </body>
 </html>
