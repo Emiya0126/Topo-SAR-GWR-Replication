@@ -1,10 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-Topo-SAR-GWR: Graph-Regularized Topological Spatial Autoregressive Geographically Weighted Regression.
+Topo-SAR-GWR: Industrial Spatial Graph Econometrics & Urban Analytics Platform
+Author: Chuyang Ma (ORCID: 0009-0007-6003-8069)
 """
 
-from .solver import TopoSARGWRSolver
-
-__version__ = "1.0.0"
+__version__ = "2.0.0"
 __author__ = "Chuyang Ma"
-__all__ = ["TopoSARGWRSolver"]
+
+from .core.solver import TopoSARGWREstimator
+from .spatial.lisa import BivariateLISA
+from .equity.sqgi import SpatialQualityGini
+
+__all__ = ["TopoSARGWREstimator", "BivariateLISA", "SpatialQualityGini"]
