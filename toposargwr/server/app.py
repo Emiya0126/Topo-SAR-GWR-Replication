@@ -221,14 +221,14 @@ def compute_isochrones(req: IsochroneRequest):
     )
 
 @app.get("/api/report/generate")
-def generate_statutory_dossier():
+def generate_statutory_dossier(lang: str = "en"):
     city_name = CURRENT_STATE["city_id"].capitalize()
     metrics = CURRENT_STATE["metrics"]
     deficit_count = metrics.get("deficit_tracts", 34)
     total_count = metrics.get("total_nodes", 1200)
     
     dossier_text = StatutoryReportGenerator.generate_dossier(
-        city_name, metrics, deficit_count, total_count
+        city_name, metrics, deficit_count, total_count, lang=lang
     )
     return PlainTextResponse(dossier_text)
 

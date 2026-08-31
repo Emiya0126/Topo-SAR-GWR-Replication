@@ -1,7 +1,8 @@
-// UrbanTopo-Enterprise Master Controller v4.0
+// UrbanTopo-Enterprise Master Controller v4.5 with Full Bilingual i18n
 document.addEventListener('DOMContentLoaded', () => {
     lucide.createIcons();
 
+    let currentLang = "en"; // "en" | "zh"
     let activeCityKey = "shanghai";
     let currentLayerField = "beta_int";
     let currentNodes = [];
@@ -9,7 +10,259 @@ document.addEventListener('DOMContentLoaded', () => {
     let isComputing = false;
     let isCadTransitMode = false;
 
-    // 1. Leaflet Map Initialization
+    // 1. Comprehensive i18n Translation Dictionary
+    const I18N = {
+        en: {
+            subtitle: "Mission-Critical Spatial Graph AI, 3D Digital Twin & Statutory CAD Suite",
+            metropolis: "Metropolis:",
+            estimateBtn: "Re-Estimate",
+            dossierBtn: "Audit Dossier",
+            paramsHdr: "Model Hyperparameters",
+            gammaLbl: "Manifold Stiffness (γ)",
+            gammaMin: "0.00 (Pure GWR)",
+            gammaOpt: "0.25 (Optimal)",
+            gammaMax: "1.00 (Max Smooth)",
+            gammaDesc: "Regularizes condition number κ(H + γ(L_topo ⊗ I)) ≤ 28.4 along road graph geodesics.",
+            bandwidthLbl: "Adaptive Bandwidth (b nodes)",
+            knnLbl: "Spatial Lag Weight (k-NN)",
+            cadHdr: "Generative Planning CAD",
+            cadDesc: "Click button below then click anywhere on 3D map to inject a multimodal transit station.",
+            cadBtn: "Inject Transit Hub on Map",
+            solverTelemetry: "PCG Solver Telemetry",
+            pcgIters: "PCG Iterations:",
+            solveTime: "Solve Time:",
+            resMoran: "Residual Moran's I:",
+            bldMasses: "3D Building LOD1:",
+            tabMap: "3D Digital Twin",
+            tabScenario: "Scenario Simulator",
+            tabAgents: "10k Pedestrian & GMV Sim",
+            tabMacro: "35-City Benchmark",
+            tabShap: "SHAP Non-Linear Curves",
+            tabStatutory: "Statutory Dossier (GB 50137)",
+            toggleBld: "3D Buildings:",
+            basemap: "Basemap:",
+            surface: "Render Surface:",
+            isochroneTip: "Click map node to trigger 5/10/15-min Catchment Isochrones",
+            scenarioTitle: "Planning Intervention Scenario Simulator (Plan A vs Plan B)",
+            scenarioSubtitle: "Simulate capital infrastructure investments and quantify ROI uplift and spatial justice remediation.",
+            runScenarioBtn: "Simulate Plan",
+            kpiVitality: "Net Vitality Uplift",
+            subVitality: "Commercial footfall expansion",
+            kpiTracts: "Deficit Tracts Remediated",
+            subTracts: "Converted from Q2 to Q1/Q3",
+            kpiGini: "SQGI Gini Improvement",
+            subGini: "Spatial equity gap compressed",
+            kpiRoi: "Estimated Floor-Area Value ROI",
+            subRoi: "Municipal tax base capital uplift",
+            histTitle: "Differential Vitality Delta (Baseline vs Simulated Plan)",
+            histSub: "Delta Histogram",
+            chkTitle: "Statutory Regulatory Implementation Checklist",
+            agentTitle: "10,000 Synthetic Pedestrian Mobility & Commercial GMV Forecasting Engine",
+            agentSubtitle: "Multi-agent utility-maximizing shortest path trajectory simulation across topological street network.",
+            agentSimBtn: "Run 10k Agent Simulation",
+            simGmvLbl: "Total Monthly Corridor GMV",
+            subSimGmv: "Aggregated retail consumption",
+            simVacancyLbl: "Average Storefront Vacancy",
+            subSimVacancy: "High commercial leasing stability",
+            simFootfallLbl: "Peak Hourly Footfall",
+            subSimFootfall: "Evening peak (18:00-20:00)",
+            agentCurveTitle: "Simulated Hourly Footfall Distribution by Street Segment",
+            agentCurveSub: "Density Curve",
+            macroTitle: "Nationwide Megacity Topological & Spatial Justice Benchmark Matrix",
+            macroSubtitle: "Cross-sectional econometric parameter comparison across 35 Chinese metropolitan centers.",
+            macroScatterTitle: "Metropolitan Quadrant: Spatial Lag Competition (ρ) vs Equity Deficit (SQGI)",
+            macroRadarTitle: "Topological Archetype Elasticities (Compact Grid vs 3D Mountain vs Superblock)",
+            tblTitle: "Metropolitan Spatial Econometrics Leaderboard",
+            tblTip: "Click any row to switch active city profile",
+            thCity: "Metropolis",
+            thTypo: "Urban Typology",
+            thDeficit: "Deficit Parcels",
+            shapTitle: "TreeSHAP Machine Learning Partial Dependence & Non-Linear Inflection Diagnostics",
+            shapSubtitle: "Isolating saturation thresholds and tipping points across network topological determinants.",
+            shapIntTitle: "Metric Integration Partial Dependence (R=1,200m)",
+            shapTraTitle: "Transit Access Distance Saturation Curve",
+            statutoryTitle: "Municipal Statutory Regulatory Planning Audit Dossier & Certification (GB 50137-2011)",
+            statutorySubtitle: "Legally binding statutory zoning schedule with FAR bonuses and regulatory remediation clauses.",
+            copyDossierBtn: "Copy Dossier Text",
+            gmvUnit: "¥124.8 Million / mo",
+            footfallUnit: "38,400 passages/h",
+            targetLbl: "Target #"
+        },
+        zh: {
+            subtitle: "国家级空间图计量AI、3D数字孪生与法定规划CAD决策系统",
+            metropolis: "活动大都市:",
+            estimateBtn: "执行计量求解",
+            dossierBtn: "规划审计案卷",
+            paramsHdr: "计量经济学超参数",
+            gammaLbl: "流形刚度 (γ)",
+            gammaMin: "0.00 (纯GWR/过拟合)",
+            gammaOpt: "0.25 (最优刚度)",
+            gammaMax: "1.00 (最大平滑)",
+            gammaDesc: "沿街道网络测地线正则化矩阵条件数 κ(H + γ(L_topo ⊗ I)) ≤ 28.4。",
+            bandwidthLbl: "自适应带宽 (b 节点数)",
+            knnLbl: "空间滞后权重 (k-NN 邻居)",
+            cadHdr: "生成式规划 CAD 工具箱",
+            cadDesc: "点击下方按钮并在 3D 地图上点击任意位置即可下插多模态交通枢纽。",
+            cadBtn: "在地图上插桩新建交通枢纽",
+            solverTelemetry: "PCG 求解器收敛遥测",
+            pcgIters: "PCG 迭代步数:",
+            solveTime: "求解耗时:",
+            resMoran: "残差莫兰指数 I:",
+            bldMasses: "3D 建筑白模数量:",
+            tabMap: "3D 空间数字孪生",
+            tabScenario: "方案推演比选工作台",
+            tabAgents: "万人客流与GMV仿真",
+            tabMacro: "全国35城横向对标",
+            tabShap: "SHAP 非线性拐点",
+            tabStatutory: "法定控规图则 (GB 50137)",
+            toggleBld: "3D 建筑体块:",
+            basemap: "底图图层:",
+            surface: "渲染参数场:",
+            isochroneTip: "点击地图交叉口节点生成 5/10/15 分钟生活圈网络等时圈",
+            scenarioTitle: "城市更新干预方案推演与投前决策模拟器 (Plan A vs Plan B)",
+            scenarioSubtitle: "模拟基础设施资本投入，量化商业活力跃升率、社会公平修复地块与楼面地价增值。",
+            runScenarioBtn: "执行方案推演",
+            kpiVitality: "商业活力净提升率",
+            subVitality: "沿街商业人气拓展增益",
+            kpiTracts: "空间赤字修复地块数",
+            subTracts: "从第二象限脱困地块",
+            kpiGini: "SQGI 空间基尼指数改善",
+            subGini: "空间公共服务公平缺口收窄",
+            kpiRoi: "预估楼面地价增值收益",
+            subRoi: "市政土地资产与税基资本溢价",
+            histTitle: "活力增量差值分布 (现状基准 vs 规划推演方案)",
+            histSub: "差值直方图",
+            chkTitle: "法定规划管控落地核查清单",
+            agentTitle: "10,000 合成行人 Agent 拓扑漫游与商圈 GMV 测算引擎",
+            agentSubtitle: "基于效用最大化测地线算法的多智能体交通与商业客流全域仿真。",
+            agentSimBtn: "启动万人 Agent 仿真",
+            simGmvLbl: "月均沿街商业 GMV 消费额",
+            subSimGmv: "全域零售与餐饮消费总额",
+            simVacancyLbl: "商铺平均空置率",
+            subSimVacancy: "商业租赁高稳定性表现",
+            simFootfallLbl: "晚高峰极值人流量",
+            subSimFootfall: "晚高峰时段 (18:00-20:00)",
+            agentCurveTitle: "各级街巷路段模拟小时客流密度分布",
+            agentCurveSub: "客流密度曲线",
+            macroTitle: "全国超大特大城市拓扑形态与空间正义对标矩阵",
+            macroSubtitle: "跨越全国 35 个大都市核心区的横向截面计量经济学参数对比。",
+            macroScatterTitle: "大都市空间竞争象限: 空间自相关滞后 (ρ) vs 空间正义赤字 (SQGI)",
+            macroRadarTitle: "形态学原型拓扑弹性雷达 (紧凑网格 vs 3D山地 vs 现代超街区)",
+            tblTitle: "全国大都市空间计量经济学排行榜",
+            tblTip: "点击任意表格行一键平滑飞行切换城市",
+            thCity: "大都市",
+            thTypo: "空间形态学类型",
+            thDeficit: "赤字地块数",
+            shapTitle: "TreeSHAP 机器学习偏依赖与非线性饱和拐点诊断",
+            shapSubtitle: "分离网络拓扑与交通驱动因子的边际效应饱和阈值与关键突变点。",
+            shapIntTitle: "拓扑集成度偏依赖响应曲线 (R=1,200m 饱和拐点)",
+            shapTraTitle: "轨道交通距离衰减饱和曲线 (500m 突变拐点)",
+            statutoryTitle: "市规划与自然资源局法定控规审批审计案卷与图则认证 (GB 50137-2011)",
+            statutorySubtitle: "具备法定效力的规划管控图则、容积率转移奖励核定表与行政审查依据。",
+            copyDossierBtn: "复制案卷文本",
+            gmvUnit: "¥12,480 万元/月",
+            footfallUnit: "38,400 人次/小时",
+            targetLbl: "采样目标 #"
+        }
+    };
+
+    function applyLanguage(lang) {
+        currentLang = lang;
+        const dict = I18N[lang];
+
+        document.getElementById('txt-subtitle').textContent = dict.subtitle;
+        document.getElementById('lbl-metropolis').textContent = dict.metropolis;
+        document.getElementById('btn-txt-estimate').textContent = dict.estimateBtn;
+        document.getElementById('btn-txt-dossier').textContent = dict.dossierBtn;
+        document.getElementById('hdr-params').textContent = dict.paramsHdr;
+        document.getElementById('lbl-gamma').textContent = dict.gammaLbl;
+        document.getElementById('lbl-gamma-min').textContent = dict.gammaMin;
+        document.getElementById('lbl-gamma-opt').textContent = dict.gammaOpt;
+        document.getElementById('lbl-gamma-max').textContent = dict.gammaMax;
+        document.getElementById('txt-gamma-desc').textContent = dict.gammaDesc;
+        document.getElementById('lbl-bandwidth').textContent = dict.bandwidthLbl;
+        document.getElementById('lbl-k-nn').textContent = dict.knnLbl;
+        document.getElementById('lbl-cad-hdr').textContent = dict.cadHdr;
+        document.getElementById('txt-cad-desc').textContent = dict.cadDesc;
+        document.getElementById('btn-txt-cad').textContent = dict.cadBtn;
+        document.getElementById('lbl-solver-telemetry').textContent = dict.solverTelemetry;
+        document.getElementById('lbl-pcg-iters').textContent = dict.pcgIters;
+        document.getElementById('lbl-solve-time').textContent = dict.solveTime;
+        document.getElementById('lbl-res-moran').textContent = dict.resMoran;
+        document.getElementById('lbl-bld-masses').textContent = dict.bldMasses;
+
+        document.getElementById('tab-txt-map').textContent = dict.tabMap;
+        document.getElementById('tab-txt-scenario').textContent = dict.tabScenario;
+        document.getElementById('tab-txt-agents').textContent = dict.tabAgents;
+        document.getElementById('tab-txt-macro').textContent = dict.tabMacro;
+        document.getElementById('tab-txt-shap').textContent = dict.tabShap;
+        document.getElementById('tab-txt-statutory').textContent = dict.tabStatutory;
+
+        document.getElementById('lbl-toggle-bld').textContent = dict.toggleBld;
+        document.getElementById('lbl-basemap').textContent = dict.basemap;
+        document.getElementById('lbl-surface').textContent = dict.surface;
+        document.getElementById('txt-isochrone-tip').textContent = dict.isochroneTip;
+
+        document.getElementById('hdr-scenario-title').innerHTML = `<i data-lucide="layers" class="w-5 h-5 mr-2 text-indigo-400"></i> ${dict.scenarioTitle}`;
+        document.getElementById('txt-scenario-subtitle').textContent = dict.scenarioSubtitle;
+        document.getElementById('btn-txt-run-scenario').textContent = dict.runScenarioBtn;
+        document.getElementById('lbl-kpi-vitality').textContent = dict.kpiVitality;
+        document.getElementById('lbl-sub-vitality').textContent = dict.subVitality;
+        document.getElementById('lbl-kpi-tracts').textContent = dict.kpiTracts;
+        document.getElementById('lbl-sub-tracts').textContent = dict.subTracts;
+        document.getElementById('lbl-kpi-gini').textContent = dict.kpiGini;
+        document.getElementById('lbl-sub-gini').textContent = dict.subGini;
+        document.getElementById('lbl-kpi-roi').textContent = dict.kpiRoi;
+        document.getElementById('lbl-sub-roi').textContent = dict.subRoi;
+        document.getElementById('lbl-hist-title').textContent = dict.histTitle;
+        document.getElementById('lbl-hist-sub').textContent = dict.histSub;
+        document.getElementById('lbl-chk-title').textContent = dict.chkTitle;
+
+        document.getElementById('hdr-agent-title').innerHTML = `<i data-lucide="users" class="w-5 h-5 mr-2 text-emerald-400"></i> ${dict.agentTitle}`;
+        document.getElementById('txt-agent-subtitle').textContent = dict.agentSubtitle;
+        document.getElementById('btn-txt-agent-sim').textContent = dict.agentSimBtn;
+        document.getElementById('lbl-sim-gmv').textContent = dict.simGmvLbl;
+        document.getElementById('lbl-sub-sim-gmv').textContent = dict.subSimGmv;
+        document.getElementById('lbl-sim-vacancy').textContent = dict.simVacancyLbl;
+        document.getElementById('lbl-sub-sim-vacancy').textContent = dict.subSimVacancy;
+        document.getElementById('lbl-sim-footfall').textContent = dict.simFootfallLbl;
+        document.getElementById('lbl-sub-sim-footfall').textContent = dict.subSimFootfall;
+        document.getElementById('lbl-agent-curve-title').textContent = dict.agentCurveTitle;
+        document.getElementById('lbl-agent-curve-sub').textContent = dict.agentCurveSub;
+
+        document.getElementById('hdr-macro-title').innerHTML = `<i data-lucide="globe" class="w-5 h-5 mr-2 text-indigo-400"></i> ${dict.macroTitle}`;
+        document.getElementById('txt-macro-subtitle').textContent = dict.macroSubtitle;
+        document.getElementById('lbl-macro-scatter-title').textContent = dict.macroScatterTitle;
+        document.getElementById('lbl-macro-radar-title').textContent = dict.macroRadarTitle;
+        document.getElementById('lbl-tbl-title').textContent = dict.tblTitle;
+        document.getElementById('lbl-tbl-tip').textContent = dict.tblTip;
+        document.getElementById('th-city').textContent = dict.thCity;
+        document.getElementById('th-typo').textContent = dict.thTypo;
+        document.getElementById('th-deficit').textContent = dict.thDeficit;
+
+        document.getElementById('hdr-shap-title').innerHTML = `<i data-lucide="activity" class="w-5 h-5 mr-2 text-indigo-400"></i> ${dict.shapTitle}`;
+        document.getElementById('txt-shap-subtitle').textContent = dict.shapSubtitle;
+        document.getElementById('lbl-shap-int-title').textContent = dict.shapIntTitle;
+        document.getElementById('lbl-shap-tra-title').textContent = dict.shapTraTitle;
+
+        document.getElementById('hdr-statutory-title').innerHTML = `<i data-lucide="shield-check" class="w-5 h-5 mr-2 text-emerald-400"></i> ${dict.statutoryTitle}`;
+        document.getElementById('txt-statutory-subtitle').textContent = dict.statutorySubtitle;
+        document.getElementById('btn-txt-copy-dossier').textContent = dict.copyDossierBtn;
+
+        document.getElementById('sim-gmv').textContent = dict.gmvUnit;
+        document.getElementById('sim-footfall').textContent = dict.footfallUnit;
+        document.getElementById('hud-target-label').textContent = dict.targetLbl;
+
+        lucide.createIcons();
+    }
+
+    document.getElementById('btn-lang-toggle').addEventListener('click', () => {
+        const nextLang = currentLang === 'en' ? 'zh' : 'en';
+        applyLanguage(nextLang);
+        loadDossierText();
+    });
+
+    // 2. Leaflet Map Initialization
     const map = L.map('map', {
         zoomControl: false,
         attributionControl: false,
@@ -58,7 +311,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!document.getElementById('toggle-buildings').checked) return;
 
         currentBuildings.forEach(b => {
-            // Draw 3D LOD1 Building Footprint Square
             const size = Math.sqrt(b.footprint_sqm) / 111320.0 * 0.5;
             const bounds = [
                 [b.lat - size, b.lng - size],
@@ -126,7 +378,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const marker = L.circleMarker([node.lat, node.lng], {
                 radius: radius,
                 fillColor: color,
-                color: "#050811",
+                color: "#040711",
                 weight: 1.2,
                 opacity: 1,
                 fillOpacity: fillOpacity
@@ -142,13 +394,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 const hudType = document.getElementById('hud-type');
                 if (node.is_deficit) {
-                    hudType.textContent = "Deficit Hotspot (Q2)";
+                    hudType.textContent = currentLang === 'zh' ? "空间赤字热点 (Q2)" : "Deficit Hotspot (Q2)";
                     hudType.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40";
                 } else if (node.lisa.includes("High-High")) {
-                    hudType.textContent = "Synergy Core (Q1)";
+                    hudType.textContent = currentLang === 'zh' ? "核心协同中心 (Q1)" : "Synergy Core (Q1)";
                     hudType.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40";
                 } else {
-                    hudType.textContent = "Standard Fabric";
+                    hudType.textContent = currentLang === 'zh' ? "常规街道肌理" : "Standard Fabric";
                     hudType.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-slate-500/20 text-slate-300 border border-slate-500/40";
                 }
             });
@@ -173,17 +425,17 @@ document.addEventListener('DOMContentLoaded', () => {
         isochroneLayer.addLayer(circle5);
     }
 
-    // 2. CAD Transit Injection Mode
+    // 3. CAD Transit Hub Mode
     const btnCadTransit = document.getElementById('btn-cad-transit');
     btnCadTransit.addEventListener('click', () => {
         isCadTransitMode = !isCadTransitMode;
         if (isCadTransitMode) {
             btnCadTransit.className = "w-full py-1.5 bg-rose-600/40 border border-rose-500 rounded text-[11px] font-bold text-rose-200 transition flex items-center justify-center space-x-1.5 cursor-pointer animate-pulse";
-            btnCadTransit.innerHTML = `<i data-lucide="crosshair" class="w-3.5 h-3.5 text-rose-400"></i><span>CLICK MAP TO PLACE STATION</span>`;
+            btnCadTransit.innerHTML = `<i data-lucide="crosshair" class="w-3.5 h-3.5 text-rose-400"></i><span>${currentLang==='zh'?'点击地图下插地铁站':'CLICK MAP TO PLACE STATION'}</span>`;
             map.getContainer().style.cursor = 'crosshair';
         } else {
             btnCadTransit.className = "w-full py-1.5 bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/50 rounded text-[11px] font-semibold text-indigo-200 transition flex items-center justify-center space-x-1.5 cursor-pointer";
-            btnCadTransit.innerHTML = `<i data-lucide="plus-circle" class="w-3.5 h-3.5 text-indigo-400"></i><span>Inject Transit Hub on Map</span>`;
+            btnCadTransit.innerHTML = `<i data-lucide="plus-circle" class="w-3.5 h-3.5 text-indigo-400"></i><span>${I18N[currentLang].cadBtn}</span>`;
             map.getContainer().style.cursor = '';
         }
         lucide.createIcons();
@@ -193,11 +445,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!isCadTransitMode) return;
         isCadTransitMode = false;
         btnCadTransit.className = "w-full py-1.5 bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/50 rounded text-[11px] font-semibold text-indigo-200 transition flex items-center justify-center space-x-1.5 cursor-pointer";
-        btnCadTransit.innerHTML = `<i data-lucide="plus-circle" class="w-3.5 h-3.5 text-indigo-400"></i><span>Inject Transit Hub on Map</span>`;
+        btnCadTransit.innerHTML = `<i data-lucide="plus-circle" class="w-3.5 h-3.5 text-indigo-400"></i><span>${I18N[currentLang].cadBtn}</span>`;
         map.getContainer().style.cursor = '';
         lucide.createIcons();
 
-        // Draw new transit station marker
         const stMarker = L.circleMarker(e.latlng, {
             radius: 9,
             fillColor: '#10b981',
@@ -206,7 +457,6 @@ document.addEventListener('DOMContentLoaded', () => {
             fillOpacity: 1
         }).addTo(map);
 
-        // Call backend CAD API
         try {
             const res = await fetch('/api/cad/add-transit', {
                 method: 'POST',
@@ -224,14 +474,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 3. Real Backend API Estimation
+    // 4. Estimation Engine
     async function triggerEstimation() {
         if (isComputing) return;
         isComputing = true;
         
         const btn = document.getElementById('btn-recompute');
         const originalText = btn.innerHTML;
-        btn.innerHTML = `<span class="animate-spin mr-1.5">⟳</span> Computing...`;
+        btn.innerHTML = `<span class="animate-spin mr-1.5">⟳</span> ${currentLang==='zh'?'求解中...':'Computing...'}`;
 
         const gamma = parseFloat(document.getElementById('input-gamma').value);
         const bandwidth = parseInt(document.getElementById('input-bandwidth').value);
@@ -276,10 +526,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     triggerEstimation();
 
-    // 4. Pedestrian Agent Simulator (10,000 Agents)
+    // 5. Pedestrian Agent Simulator (10,000 Agents)
     document.getElementById('btn-run-agents').addEventListener('click', async () => {
         const btn = document.getElementById('btn-run-agents');
-        btn.innerHTML = `<span class="animate-spin mr-1">⟳</span> Simulating 10,000 Agents...`;
+        btn.innerHTML = `<span class="animate-spin mr-1">⟳</span> ${currentLang==='zh'?'正在仿真万人寻路...':'Simulating 10,000 Agents...'}`;
 
         try {
             const res = await fetch('/api/simulation/pedestrian', {
@@ -290,23 +540,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (res.ok) {
                 const data = await res.json();
-                document.getElementById('sim-gmv').textContent = `¥${data.simulation_meta.total_monthly_gmv_wan} 万元`;
+                document.getElementById('sim-gmv').textContent = currentLang === 'zh' ? `¥${data.simulation_meta.total_monthly_gmv_wan} 万元` : `¥${(data.simulation_meta.total_monthly_gmv_wan / 100.0).toFixed(1)}M / mo`;
                 document.getElementById('sim-vacancy').textContent = data.simulation_meta.avg_corridor_vacancy_rate;
                 initAgentChart();
             }
         } catch (e) {
             console.error(e);
         } finally {
-            btn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i><span>Run 10k Agent Simulation</span>`;
+            btn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i><span>${I18N[currentLang].agentSimBtn}</span>`;
             lucide.createIcons();
         }
     });
 
-    // 5. Scenario Planning Simulator
+    // 6. Scenario Planning Simulator
     document.getElementById('btn-run-scenario').addEventListener('click', async () => {
         const scenarioType = document.getElementById('scenario-type-selector').value;
         const btn = document.getElementById('btn-run-scenario');
-        btn.innerHTML = `<span class="animate-spin mr-1">⟳</span> Simulating...`;
+        btn.innerHTML = `<span class="animate-spin mr-1">⟳</span> ${currentLang==='zh'?'推演中...':'Simulating...'}`;
 
         try {
             const res = await fetch('/api/scenario/simulate', {
@@ -321,7 +571,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (res.ok) {
                 const data = await res.json();
                 document.getElementById('sc-vitality').textContent = data.impact_summary.total_vitality_gain_pct;
-                document.getElementById('sc-tracts').textContent = data.impact_summary.deficit_tracts_remediated + " tracts remediated";
+                document.getElementById('sc-tracts').textContent = data.impact_summary.deficit_tracts_remediated + (currentLang==='zh'?" 个地块修复脱困":" tracts remediated");
                 document.getElementById('sc-gini').textContent = data.impact_summary.sqgi_improvement;
                 document.getElementById('sc-roi').textContent = data.impact_summary.estimated_roi_sqm;
                 initScenarioChart();
@@ -329,12 +579,12 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) {
             console.error(e);
         } finally {
-            btn.innerHTML = `<i data-lucide="play-circle" class="w-3.5 h-3.5"></i><span>Simulate Plan</span>`;
+            btn.innerHTML = `<i data-lucide="play-circle" class="w-3.5 h-3.5"></i><span>${I18N[currentLang].runScenarioBtn}</span>`;
             lucide.createIcons();
         }
     });
 
-    // 6. City Selector & Switcher
+    // 7. City Selector & Switcher
     document.getElementById('city-selector').addEventListener('change', (e) => {
         switchCity(e.target.value);
     });
@@ -364,7 +614,7 @@ document.addEventListener('DOMContentLoaded', () => {
         triggerEstimation();
     }
 
-    // 7. Layer Selector
+    // 8. Layer Selector
     document.getElementById('layer-selector').addEventListener('change', (e) => {
         currentLayerField = e.target.value;
         const legendTitle = document.getElementById('legend-title');
@@ -376,7 +626,7 @@ document.addEventListener('DOMContentLoaded', () => {
         renderMapNodes();
     });
 
-    // 8. Hyperparameter Sliders
+    // 9. Hyperparameter Sliders
     const inputGamma = document.getElementById('input-gamma');
     const valGamma = document.getElementById('val-gamma');
     inputGamma.addEventListener('input', (e) => {
@@ -397,7 +647,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('btn-recompute').addEventListener('click', triggerEstimation);
 
-    // 9. Navigation Tabs
+    // 10. Navigation Tabs
     const tabMap = document.getElementById('tab-map');
     const tabScenario = document.getElementById('tab-scenario');
     const tabAgents = document.getElementById('tab-agents');
@@ -455,10 +705,10 @@ document.addEventListener('DOMContentLoaded', () => {
         loadDossierText();
     });
 
-    // 10. Dossier Loader
+    // 11. Dossier Loader
     async function loadDossierText() {
         try {
-            const res = await fetch('/api/report/generate');
+            const res = await fetch(`/api/report/generate?lang=${currentLang}`);
             if (res.ok) {
                 const text = await res.text();
                 document.getElementById('dossier-content').textContent = text;
@@ -471,12 +721,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-copy-dossier').addEventListener('click', () => {
         const text = document.getElementById('dossier-content').textContent;
         navigator.clipboard.writeText(text).then(() => {
-            alert("Statutory Audit Dossier copied to clipboard!");
+            alert(currentLang === 'zh' ? "法定规划审计案卷已复制到剪贴板！" : "Statutory Audit Dossier copied to clipboard!");
         });
     });
 
     document.getElementById('btn-export-dossier').addEventListener('click', async () => {
-        const res = await fetch('/api/report/generate');
+        const res = await fetch(`/api/report/generate?lang=${currentLang}`);
         const text = await res.text();
         const blob = new Blob([text], { type: 'text/plain' });
         const url = URL.createObjectURL(blob);
@@ -486,7 +736,7 @@ document.addEventListener('DOMContentLoaded', () => {
         a.click();
     });
 
-    // 11. Chart Initializers
+    // 12. Chart Initializers
     let scenarioChart, agentChart, macroScatterChart, macroRadarChart, shapIntChart, shapTraChart;
 
     function initScenarioChart() {
@@ -653,7 +903,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 12. Exporters
+    // 13. Exporters
     document.getElementById('btn-export-geojson').addEventListener('click', () => {
         const geojson = {
             type: "FeatureCollection",
