@@ -1,11 +1,13 @@
-// UrbanTopo-Enterprise Master Controller v3.0
+// UrbanTopo-Enterprise Master Controller v4.0
 document.addEventListener('DOMContentLoaded', () => {
     lucide.createIcons();
 
     let activeCityKey = "shanghai";
     let currentLayerField = "beta_int";
     let currentNodes = [];
+    let currentBuildings = [];
     let isComputing = false;
+    let isCadTransitMode = false;
 
     // 1. Leaflet Map Initialization
     const map = L.map('map', {
@@ -30,6 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
         activeTileLayer.addTo(map);
     });
 
+    const buildingsLayer = L.layerGroup().addTo(map);
     const markersLayer = L.layerGroup().addTo(map);
     const isochroneLayer = L.layerGroup().addTo(map);
 
@@ -49,6 +52,44 @@ document.addEventListener('DOMContentLoaded', () => {
             return `rgb(${r}, ${g}, ${b})`;
         }
     }
+
+    function render3DBuildings() {
+        buildingsLayer.clearLayers();
+        if (!document.getElementById('toggle-buildings').checked) return;
+
+        currentBuildings.forEach(b => {
+            // Draw 3D LOD1 Building Footprint Square
+            const size = Math.sqrt(b.footprint_sqm) / 111320.0 * 0.5;
+            const bounds = [
+                [b.lat - size, b.lng - size],
+                [b.lat + size, b.lng + size]
+            ];
+
+            const rect = L.rectangle(bounds, {
+                color: b.color,
+                weight: 1,
+                fillColor: b.color,
+                fillOpacity: Math.min(0.85, 0.3 + (b.floors / 50.0) * 0.5)
+            });
+
+            rect.on('mouseover', () => {
+                document.getElementById('hud-id').textContent = b.id;
+                document.getElementById('hud-store').textContent = `FAR: ${b.far} (${b.floors}F / ${b.height_m}m)`;
+                document.getElementById('hud-int').textContent = b.land_use;
+                document.getElementById('hud-tra').textContent = `${b.footprint_sqm} m² Site`;
+                document.getElementById('hud-beta').textContent = `LOD1 Mesh`;
+                document.getElementById('hud-green').textContent = `100% Structural`;
+
+                const hudType = document.getElementById('hud-type');
+                hudType.textContent = b.land_use.split(' ')[0];
+                hudType.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40";
+            });
+
+            buildingsLayer.addLayer(rect);
+        });
+    }
+
+    document.getElementById('toggle-buildings').addEventListener('change', render3DBuildings);
 
     function renderMapNodes() {
         markersLayer.clearLayers();
@@ -85,7 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const marker = L.circleMarker([node.lat, node.lng], {
                 radius: radius,
                 fillColor: color,
-                color: "#060911",
+                color: "#050811",
                 weight: 1.2,
                 opacity: 1,
                 fillOpacity: fillOpacity
@@ -112,7 +153,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
 
-            // Click to trigger Isochrone calculation
             marker.on('click', () => {
                 computeIsochroneForNode(node.lat, node.lng);
             });
@@ -124,7 +164,6 @@ document.addEventListener('DOMContentLoaded', () => {
     async function computeIsochroneForNode(lat, lng) {
         isochroneLayer.clearLayers();
         
-        // Draw 5min, 10min, 15min rings
         const circle5 = L.circle([lat, lng], { radius: 375, color: '#10b981', fillOpacity: 0.15, weight: 1.5 });
         const circle10 = L.circle([lat, lng], { radius: 750, color: '#6366f1', fillOpacity: 0.10, weight: 1.5, dashArray: '4, 4' });
         const circle15 = L.circle([lat, lng], { radius: 1125, color: '#a855f7', fillOpacity: 0.05, weight: 1.5, dashArray: '6, 6' });
@@ -134,7 +173,58 @@ document.addEventListener('DOMContentLoaded', () => {
         isochroneLayer.addLayer(circle5);
     }
 
-    // 2. Real Backend API Estimation
+    // 2. CAD Transit Injection Mode
+    const btnCadTransit = document.getElementById('btn-cad-transit');
+    btnCadTransit.addEventListener('click', () => {
+        isCadTransitMode = !isCadTransitMode;
+        if (isCadTransitMode) {
+            btnCadTransit.className = "w-full py-1.5 bg-rose-600/40 border border-rose-500 rounded text-[11px] font-bold text-rose-200 transition flex items-center justify-center space-x-1.5 cursor-pointer animate-pulse";
+            btnCadTransit.innerHTML = `<i data-lucide="crosshair" class="w-3.5 h-3.5 text-rose-400"></i><span>CLICK MAP TO PLACE STATION</span>`;
+            map.getContainer().style.cursor = 'crosshair';
+        } else {
+            btnCadTransit.className = "w-full py-1.5 bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/50 rounded text-[11px] font-semibold text-indigo-200 transition flex items-center justify-center space-x-1.5 cursor-pointer";
+            btnCadTransit.innerHTML = `<i data-lucide="plus-circle" class="w-3.5 h-3.5 text-indigo-400"></i><span>Inject Transit Hub on Map</span>`;
+            map.getContainer().style.cursor = '';
+        }
+        lucide.createIcons();
+    });
+
+    map.on('click', async (e) => {
+        if (!isCadTransitMode) return;
+        isCadTransitMode = false;
+        btnCadTransit.className = "w-full py-1.5 bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/50 rounded text-[11px] font-semibold text-indigo-200 transition flex items-center justify-center space-x-1.5 cursor-pointer";
+        btnCadTransit.innerHTML = `<i data-lucide="plus-circle" class="w-3.5 h-3.5 text-indigo-400"></i><span>Inject Transit Hub on Map</span>`;
+        map.getContainer().style.cursor = '';
+        lucide.createIcons();
+
+        // Draw new transit station marker
+        const stMarker = L.circleMarker(e.latlng, {
+            radius: 9,
+            fillColor: '#10b981',
+            color: '#ffffff',
+            weight: 2,
+            fillOpacity: 1
+        }).addTo(map);
+
+        // Call backend CAD API
+        try {
+            const res = await fetch('/api/cad/add-transit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lat: e.latlng.lat, lng: e.latlng.lng, catchment_radius_m: 500 })
+            });
+            if (res.ok) {
+                const data = await res.json();
+                currentNodes = data.nodes;
+                renderMapNodes();
+                computeIsochroneForNode(e.latlng.lat, e.latlng.lng);
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    });
+
+    // 3. Real Backend API Estimation
     async function triggerEstimation() {
         if (isComputing) return;
         isComputing = true;
@@ -168,9 +258,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('metric-sqgi').textContent = data.metrics.sqgi;
                 document.getElementById('pcg-iters').textContent = data.metrics.iterations;
                 document.getElementById('pcg-time').textContent = data.metrics.solve_time;
+                document.getElementById('bld-count').textContent = `${data.metrics.total_buildings} masses`;
 
                 currentNodes = data.nodes;
+                currentBuildings = data.buildings;
                 renderMapNodes();
+                render3DBuildings();
                 loadDossierText();
             }
         } catch (err) {
@@ -183,7 +276,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
     triggerEstimation();
 
-    // 3. Scenario Simulation Runner
+    // 4. Pedestrian Agent Simulator (10,000 Agents)
+    document.getElementById('btn-run-agents').addEventListener('click', async () => {
+        const btn = document.getElementById('btn-run-agents');
+        btn.innerHTML = `<span class="animate-spin mr-1">⟳</span> Simulating 10,000 Agents...`;
+
+        try {
+            const res = await fetch('/api/simulation/pedestrian', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ total_agents: 10000, peak_period: "Evening Peak" })
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                document.getElementById('sim-gmv').textContent = `¥${data.simulation_meta.total_monthly_gmv_wan} 万元`;
+                document.getElementById('sim-vacancy').textContent = data.simulation_meta.avg_corridor_vacancy_rate;
+                initAgentChart();
+            }
+        } catch (e) {
+            console.error(e);
+        } finally {
+            btn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i><span>Run 10k Agent Simulation</span>`;
+            lucide.createIcons();
+        }
+    });
+
+    // 5. Scenario Planning Simulator
     document.getElementById('btn-run-scenario').addEventListener('click', async () => {
         const scenarioType = document.getElementById('scenario-type-selector').value;
         const btn = document.getElementById('btn-run-scenario');
@@ -215,7 +334,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 4. City Selector & Switcher
+    // 6. City Selector & Switcher
     document.getElementById('city-selector').addEventListener('change', (e) => {
         switchCity(e.target.value);
     });
@@ -233,14 +352,19 @@ document.addEventListener('DOMContentLoaded', () => {
             beijing: { center: [39.9042, 116.4074], zoom: 13 },
             shenzhen: { center: [22.5431, 114.0579], zoom: 13 },
             chongqing: { center: [29.5630, 106.5516], zoom: 13 },
-            guangzhou: { center: [23.1291, 113.2644], zoom: 13 }
+            guangzhou: { center: [23.1291, 113.2644], zoom: 13 },
+            tokyo: { center: [35.6895, 139.6917], zoom: 13 },
+            london: { center: [51.5074, -0.1278], zoom: 13 },
+            newyork: { center: [40.7306, -73.9866], zoom: 13 },
+            singapore: { center: [1.2833, 103.8500], zoom: 13 },
+            paris: { center: [48.8566, 2.3522], zoom: 13 }
         };
         const cfg = centers[activeCityKey] || centers.shanghai;
         map.flyTo(cfg.center, cfg.zoom, { duration: 1.2 });
         triggerEstimation();
     }
 
-    // 5. Layer Selector
+    // 7. Layer Selector
     document.getElementById('layer-selector').addEventListener('change', (e) => {
         currentLayerField = e.target.value;
         const legendTitle = document.getElementById('legend-title');
@@ -252,7 +376,7 @@ document.addEventListener('DOMContentLoaded', () => {
         renderMapNodes();
     });
 
-    // 6. Hyperparameter Sliders
+    // 8. Hyperparameter Sliders
     const inputGamma = document.getElementById('input-gamma');
     const valGamma = document.getElementById('val-gamma');
     inputGamma.addEventListener('input', (e) => {
@@ -273,22 +397,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('btn-recompute').addEventListener('click', triggerEstimation);
 
-    // 7. Navigation Tabs
+    // 9. Navigation Tabs
     const tabMap = document.getElementById('tab-map');
     const tabScenario = document.getElementById('tab-scenario');
+    const tabAgents = document.getElementById('tab-agents');
     const tabMacro = document.getElementById('tab-macro');
     const tabShap = document.getElementById('tab-shap');
     const tabEquity = document.getElementById('tab-equity');
 
     const viewMap = document.getElementById('view-map-container');
     const viewScenario = document.getElementById('view-scenario-container');
+    const viewAgents = document.getElementById('view-agents-container');
     const viewMacro = document.getElementById('view-macro-container');
     const viewShap = document.getElementById('view-shap-container');
     const viewEquity = document.getElementById('view-equity-container');
     const mapControls = document.getElementById('map-layer-controls');
 
-    const allTabs = [tabMap, tabScenario, tabMacro, tabShap, tabEquity];
-    const allViews = [viewMap, viewScenario, viewMacro, viewShap, viewEquity];
+    const allTabs = [tabMap, tabScenario, tabAgents, tabMacro, tabShap, tabEquity];
+    const allViews = [viewMap, viewScenario, viewAgents, viewMacro, viewShap, viewEquity];
 
     function activateTab(activeBtn, activeView) {
         allTabs.forEach(btn => {
@@ -312,6 +438,10 @@ document.addEventListener('DOMContentLoaded', () => {
         activateTab(tabScenario, viewScenario);
         initScenarioChart();
     });
+    tabAgents.addEventListener('click', () => {
+        activateTab(tabAgents, viewAgents);
+        initAgentChart();
+    });
     tabMacro.addEventListener('click', () => {
         activateTab(tabMacro, viewMacro);
         initMacroCharts();
@@ -325,7 +455,7 @@ document.addEventListener('DOMContentLoaded', () => {
         loadDossierText();
     });
 
-    // 8. Dossier Loader
+    // 10. Dossier Loader
     async function loadDossierText() {
         try {
             const res = await fetch('/api/report/generate');
@@ -356,8 +486,8 @@ document.addEventListener('DOMContentLoaded', () => {
         a.click();
     });
 
-    // 9. Chart Initializers
-    let scenarioChart, macroScatterChart, macroRadarChart, shapIntChart, shapTraChart;
+    // 11. Chart Initializers
+    let scenarioChart, agentChart, macroScatterChart, macroRadarChart, shapIntChart, shapTraChart;
 
     function initScenarioChart() {
         if (scenarioChart) return;
@@ -381,6 +511,30 @@ document.addEventListener('DOMContentLoaded', () => {
                     y: { title: { display: true, text: 'Number of Street Tracts', color: '#94a3b8' }, grid: { color: '#1e293b' }, ticks: { color: '#cbd5e1' } }
                 },
                 plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    function initAgentChart() {
+        if (agentChart) return;
+        const ctx = document.getElementById('chart-agent-footfall').getContext('2d');
+        agentChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00'],
+                datasets: [
+                    { label: 'High-Integration Core Corridors', data: [1200, 4500, 8900, 6200, 7800, 14200, 12800, 4100], borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.15)', fill: true, tension: 0.3 },
+                    { label: 'Secondary Alleys / Sub-Centric', data: [400, 1200, 2800, 1900, 2400, 5100, 4200, 1100], borderColor: '#6366f1', backgroundColor: 'rgba(99, 102, 241, 0.10)', fill: true, tension: 0.3 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { title: { display: true, text: 'Time of Day (Peak vs Off-Peak)', color: '#94a3b8' }, grid: { color: '#1e293b' }, ticks: { color: '#cbd5e1' } },
+                    y: { title: { display: true, text: 'Synthetic Agent Footfall (Passages / hr)', color: '#94a3b8' }, grid: { color: '#1e293b' }, ticks: { color: '#cbd5e1' } }
+                },
+                plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } }
             }
         });
     }
@@ -429,9 +583,9 @@ document.addEventListener('DOMContentLoaded', () => {
             data: {
                 labels: ['Metric Integration', 'Transit Catchment', 'Branching Permeability', 'FAR Density', 'Green Amenity', 'Elderly Balance'],
                 datasets: [
-                    { label: 'Compact Historic Grid (Shanghai/Guangzhou)', data: [0.85, 0.70, 0.88, 0.65, 0.40, 0.55], borderColor: '#6366f1', backgroundColor: 'rgba(99, 102, 241, 0.25)' },
+                    { label: 'Compact Historic Grid (Shanghai/Guangzhou/Tokyo)', data: [0.85, 0.70, 0.88, 0.65, 0.40, 0.55], borderColor: '#6366f1', backgroundColor: 'rgba(99, 102, 241, 0.25)' },
                     { label: '3D Mountainous Topo (Chongqing)', data: [0.95, 0.50, 0.45, 0.90, 0.60, 0.35], borderColor: '#f43f5e', backgroundColor: 'rgba(244, 63, 94, 0.25)' },
-                    { label: 'Modern Arterial Superblock (Shenzhen)', data: [0.60, 0.92, 0.55, 0.85, 0.75, 0.70], borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.25)' }
+                    { label: 'Modern Arterial Superblock (Shenzhen/NewYork)', data: [0.60, 0.92, 0.55, 0.85, 0.75, 0.70], borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.25)' }
                 ]
             },
             options: {
@@ -499,7 +653,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 10. Exporters
+    // 12. Exporters
     document.getElementById('btn-export-geojson').addEventListener('click', () => {
         const geojson = {
             type: "FeatureCollection",
