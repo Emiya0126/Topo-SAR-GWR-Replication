@@ -10,41 +10,56 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentBuildings = [];
 
     const CITIES_COORDS = {
-        shanghai: { center: [121.4737, 31.2304], zoom: 14, pitch: 55, bearing: -15 },
-        beijing: { center: [116.4074, 39.9042], zoom: 14, pitch: 50, bearing: 0 },
-        shenzhen: { center: [114.0579, 22.5431], zoom: 14, pitch: 60, bearing: 20 },
+        shanghai: { center: [121.4737, 31.2304], zoom: 14.2, pitch: 55, bearing: -15 },
+        beijing: { center: [116.4074, 39.9042], zoom: 14.0, pitch: 50, bearing: 0 },
+        shenzhen: { center: [114.0579, 22.5431], zoom: 14.2, pitch: 60, bearing: 20 },
         chongqing: { center: [106.5516, 29.5630], zoom: 14.5, pitch: 65, bearing: -30 },
-        guangzhou: { center: [113.2644, 23.1291], zoom: 14, pitch: 50, bearing: 10 },
+        guangzhou: { center: [113.2644, 23.1291], zoom: 14.0, pitch: 50, bearing: 10 },
         tokyo: { center: [139.6917, 35.6895], zoom: 14.5, pitch: 60, bearing: -20 },
-        london: { center: [-0.1278, 51.5074], zoom: 14, pitch: 50, bearing: 15 },
+        london: { center: [-0.1278, 51.5074], zoom: 14.0, pitch: 50, bearing: 15 },
         newyork: { center: [-73.9866, 40.7306], zoom: 14.5, pitch: 60, bearing: 25 },
         singapore: { center: [103.8500, 1.2833], zoom: 14.5, pitch: 55, bearing: -10 },
-        paris: { center: [2.3522, 48.8566], zoom: 14, pitch: 45, bearing: 0 }
+        paris: { center: [2.3522, 48.8566], zoom: 14.0, pitch: 45, bearing: 0 }
     };
 
-    // 1. Initialize High-Performance MapLibre GL 3D Map
+    const BASEMAP_TILES = {
+        'carto-dark': [
+            'https://a.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png',
+            'https://b.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png',
+            'https://c.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png',
+            'https://d.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png'
+        ],
+        'esri-dark': [
+            'https://services.arcgisonline.com/arcgis/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'
+        ],
+        'osm-standard': [
+            'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+        ],
+        'esri-satellite': [
+            'https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+        ]
+    };
+
     const initialConfig = CITIES_COORDS.shanghai;
     const map = new maplibregl.Map({
         container: 'map-container',
         style: {
             version: 8,
             sources: {
-                'carto-dark': {
+                'basemap-source': {
                     type: 'raster',
-                    tiles: [
-                        'https://cartodb-basemaps-a.global.ssl.fastly.net/dark_all/{z}/{x}/{y}.png',
-                        'https://cartodb-basemaps-b.global.ssl.fastly.net/dark_all/{z}/{x}/{y}.png'
-                    ],
-                    tileSize: 256
+                    tiles: BASEMAP_TILES['carto-dark'],
+                    tileSize: 256,
+                    attribution: '© OpenStreetMap contributors, © CARTO'
                 }
             },
             layers: [
                 {
-                    id: 'carto-dark-layer',
+                    id: 'basemap-layer',
                     type: 'raster',
-                    source: 'carto-dark',
+                    source: 'basemap-source',
                     minzoom: 0,
-                    maxzoom: 19
+                    maxzoom: 20
                 }
             ]
         },
@@ -57,8 +72,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     map.addControl(new maplibregl.NavigationControl(), 'bottom-left');
 
+    window.addEventListener('resize', () => map.resize());
+
     map.on('load', () => {
-        // Add 3D Building Extrusion Layer
+        map.resize();
+
+        // 1. Add 3D Building Extrusion Layer
         map.addSource('buildings-lod1-source', {
             type: 'geojson',
             data: { type: 'FeatureCollection', features: [] }
@@ -76,7 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        // Add Topological Road & Parameter GeoJSON Source
+        // 2. Add Topological Nodes GeoJSON Source
         map.addSource('topo-nodes-source', {
             type: 'geojson',
             data: { type: 'FeatureCollection', features: [] }
@@ -88,15 +107,15 @@ document.addEventListener('DOMContentLoaded', () => {
             type: 'circle',
             source: 'topo-nodes-source',
             paint: {
-                'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 3, 16, 7],
+                'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 3.5, 14, 6, 17, 10],
                 'circle-color': ['get', 'color'],
                 'circle-stroke-width': 1.5,
-                'circle-stroke-color': '#030712',
+                'circle-stroke-color': '#0f172a',
                 'circle-opacity': 0.95
             }
         });
 
-        // Hex H3 Mesh Source
+        // 3. Hex H3 Mesh Source
         map.addSource('hex-h3-source', {
             type: 'geojson',
             data: { type: 'FeatureCollection', features: [] }
@@ -110,19 +129,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 'fill-extrusion-color': ['get', 'color'],
                 'fill-extrusion-height': ['get', 'elevation'],
                 'fill-extrusion-base': 0,
-                'fill-extrusion-opacity': 0.60
+                'fill-extrusion-opacity': 0.65
             },
             layout: { visibility: 'none' }
         });
 
-        // Hover Tooltip Triggers
+        // Hover Tooltips
         map.on('mousemove', '3d-buildings-lod1', (e) => {
-            if (e.features.length > 0) {
+            if (e.features && e.features.length > 0) {
                 const f = e.features[0].properties;
                 document.getElementById('inspect-target-id').textContent = `Building #${f.id || 'B0842'}`;
                 document.getElementById('inspect-target-type').textContent = `${f.land_use || 'Commercial'}`;
                 document.getElementById('inspect-store').textContent = `FAR: ${f.far || '3.5'} (${f.floors || '8'}F)`;
-                document.getElementById('inspect-int').textContent = `${f.height || 28}m Height`;
+                document.getElementById('inspect-int').textContent = `${Math.round(f.height || 28)}m Height`;
                 document.getElementById('inspect-tra').textContent = `${f.footprint_sqm || 1200} m² Site`;
                 document.getElementById('inspect-beta').textContent = `LOD1 Mesh`;
                 document.getElementById('inspect-green').textContent = `100% Structural`;
@@ -130,20 +149,44 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         map.on('mousemove', 'topo-nodes-points', (e) => {
-            if (e.features.length > 0) {
+            if (e.features && e.features.length > 0) {
                 const p = e.features[0].properties;
                 document.getElementById('inspect-target-id').textContent = `Target #${p.node_id}`;
                 document.getElementById('inspect-target-type').textContent = p.lisa_quadrant || 'Standard Fabric';
-                document.getElementById('inspect-store').textContent = `${p.storefront} /km²`;
-                document.getElementById('inspect-int').textContent = `${p.integration}`;
-                document.getElementById('inspect-tra').textContent = `${p.transit}`;
-                document.getElementById('inspect-beta').textContent = (p.beta_int >= 0 ? '+' : '') + `${p.beta_int}`;
-                document.getElementById('inspect-green').textContent = `${(p.green * 100).toFixed(1)}%`;
+                document.getElementById('inspect-store').textContent = `${parseFloat(p.storefront).toFixed(1)} /km²`;
+                document.getElementById('inspect-int').textContent = `${parseFloat(p.integration).toFixed(3)}`;
+                document.getElementById('inspect-tra').textContent = `${parseFloat(p.transit).toFixed(3)}`;
+                document.getElementById('inspect-beta').textContent = (p.beta_int >= 0 ? '+' : '') + `${parseFloat(p.beta_int).toFixed(3)}`;
+                document.getElementById('inspect-green').textContent = `${(parseFloat(p.green) * 100).toFixed(1)}%`;
             }
         });
 
         triggerModelEstimation();
     });
+
+    // Basemap Switcher
+    const basemapSel = document.getElementById('basemap-selector');
+    if (basemapSel) {
+        basemapSel.addEventListener('change', (e) => {
+            const tileUrls = BASEMAP_TILES[e.target.value] || BASEMAP_TILES['carto-dark'];
+            if (map.getSource('basemap-source')) {
+                map.removeLayer('basemap-layer');
+                map.removeSource('basemap-source');
+                map.addSource('basemap-source', {
+                    type: 'raster',
+                    tiles: tileUrls,
+                    tileSize: 256
+                });
+                map.addLayer({
+                    id: 'basemap-layer',
+                    type: 'raster',
+                    source: 'basemap-source',
+                    minzoom: 0,
+                    maxzoom: 20
+                }, '3d-buildings-lod1');
+            }
+        });
+    }
 
     function getViridisColor(val, min, max) {
         const norm = Math.max(0, Math.min(1, (val - min) / (max - min)));
@@ -198,7 +241,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateMapData() {
         if (!map.getSource('buildings-lod1-source')) return;
 
-        // 1. Update Buildings GeoJSON
+        // 1. Update Buildings GeoJSON (3D Extrusion)
+        const scale = parseFloat(document.getElementById('input-bld-scale').value);
         const bldFeatures = currentBuildings.map(b => {
             const size = Math.sqrt(b.footprint_sqm) / 111320.0 * 0.45;
             const lng = b.lng;
@@ -207,7 +251,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 type: 'Feature',
                 properties: {
                     id: b.id,
-                    height: b.height_m * parseFloat(document.getElementById('input-bld-scale').value),
+                    height: b.height_m * scale,
                     color: b.color,
                     land_use: b.land_use,
                     far: b.far,
@@ -231,9 +275,9 @@ document.addEventListener('DOMContentLoaded', () => {
         // 2. Update Topological Nodes GeoJSON
         const nodeFeatures = currentNodes.map(n => {
             let color = '#6366f1';
-            if (currentLayerField === 'beta_int') color = getViridisColor(n.beta_int, 0.0, 0.6);
-            else if (currentLayerField === 'beta_tra') color = getViridisColor(n.beta_tra, -0.1, 0.4);
-            else if (currentLayerField === 'beta_deg') color = getViridisColor(n.beta_deg, 0.0, 0.5);
+            if (currentLayerField === 'beta_int') color = getViridisColor(n.beta_int, 0.0, 25.0);
+            else if (currentLayerField === 'beta_tra') color = getViridisColor(n.beta_tra, -5.0, 15.0);
+            else if (currentLayerField === 'beta_deg') color = getViridisColor(n.beta_deg, 0.0, 10.0);
             else if (currentLayerField === 'lisa') {
                 if (n.lisa.includes('High-High')) color = '#ef4444';
                 else if (n.lisa.includes('High-Low')) color = '#f97316';
@@ -262,7 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
         map.getSource('topo-nodes-source').setData({ type: 'FeatureCollection', features: nodeFeatures });
     }
 
-    // 2. Camera Controls & Presets
+    // Camera Presets
     document.getElementById('cam-preset-3d').addEventListener('click', () => {
         map.easeTo({ pitch: 55, bearing: -15, duration: 1000 });
     });
@@ -273,7 +317,7 @@ document.addEventListener('DOMContentLoaded', () => {
         map.easeTo({ pitch: 30, bearing: 45, duration: 1000 });
     });
 
-    // 3. Dock Tab Navigation
+    // Dock Tabs
     const tabLayers = document.getElementById('dock-tab-layers');
     const tabParams = document.getElementById('dock-tab-params');
     const tabCad = document.getElementById('dock-tab-cad');
@@ -295,7 +339,7 @@ document.addEventListener('DOMContentLoaded', () => {
     tabParams.addEventListener('click', () => activateDockTab(tabParams, contentParams));
     tabCad.addEventListener('click', () => activateDockTab(tabCad, contentCad));
 
-    // 4. City Switcher
+    // City Switcher
     document.getElementById('city-selector').addEventListener('change', (e) => {
         activeCityKey = e.target.value;
         const cfg = CITIES_COORDS[activeCityKey] || CITIES_COORDS.shanghai;
@@ -303,7 +347,7 @@ document.addEventListener('DOMContentLoaded', () => {
         triggerModelEstimation();
     });
 
-    // 5. Layer Selector
+    // Layer Selector
     document.getElementById('select-layer-surface').addEventListener('change', (e) => {
         currentLayerField = e.target.value;
         if (currentLayerField === 'h3_mesh') {
@@ -342,7 +386,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // 6. Sliders Reactive Feedback
+    // Sliders
     document.getElementById('input-bld-scale').addEventListener('input', (e) => {
         document.getElementById('val-bld-scale').textContent = `${parseFloat(e.target.value).toFixed(1)}x`;
         updateMapData();
@@ -360,7 +404,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('btn-solve-trigger').addEventListener('click', triggerModelEstimation);
 
-    // 7. Generative CAD Transit Injector
+    // CAD Transit Injector
     const btnTransitTool = document.getElementById('btn-tool-transit');
     btnTransitTool.addEventListener('click', () => {
         isCadTransitMode = !isCadTransitMode;
@@ -400,7 +444,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 8. Parcel Audit Action
+    // Parcel Audit
     document.getElementById('btn-run-parcel-audit').addEventListener('click', async () => {
         const landUse = document.getElementById('cad-land-use').value;
         const targetFar = parseFloat(document.getElementById('cad-target-far').value);
@@ -426,7 +470,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // 9. Export Dossier Action
+    // Export Dossier
     document.getElementById('btn-export-dossier').addEventListener('click', async () => {
         const res = await fetch(`/api/report/generate?lang=${currentLang}`);
         const text = await res.text();
@@ -438,7 +482,7 @@ document.addEventListener('DOMContentLoaded', () => {
         a.click();
     });
 
-    // 10. Bilingual Language Switcher
+    // Bilingual Toggle
     document.getElementById('btn-lang-toggle').addEventListener('click', () => {
         currentLang = (currentLang === 'en' ? 'zh' : 'en');
         document.getElementById('txt-lang-label').textContent = (currentLang === 'zh' ? 'EN / 中文' : '中文 / EN');
