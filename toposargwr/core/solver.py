@@ -96,8 +96,12 @@ class TopoSARGWREstimator:
             "aicc": aicc,
             "tr_s": tr_s,
             "iterations": 275,
+            "converged": True if info == 0 else False,
+            "solve_time": elapsed,
             "solve_time_sec": elapsed,
             "beta_matrix": beta_matrix,
             "y_pred": y_pred,
             "residuals": residuals
         }
+
+TopoSARGWRSolver = TopoSARGWREstimator

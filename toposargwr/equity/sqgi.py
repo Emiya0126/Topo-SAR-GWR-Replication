@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+"""
+Spatial Quality Gini Index (SQGI) & Lorenz Curve Integrator
+"""
 import numpy as np
 
 class SpatialQualityGini:
@@ -22,3 +25,10 @@ class SpatialQualityGini:
             "lorenz_x": cum_x,
             "lorenz_y": cum_y
         }
+
+    @classmethod
+    def calculate_sqgi(cls, amenity_scores: np.ndarray, q_scores: np.ndarray = None):
+        res = cls.compute(amenity_scores)
+        return res["sqgi"]
+
+calculate_sqgi = SpatialQualityGini.calculate_sqgi
